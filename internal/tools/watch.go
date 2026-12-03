@@ -300,9 +300,9 @@ func NewRecent(budget int) *Recent {
 	return &Recent{entries: map[string]*recentEntry{}, budget: budget}
 }
 
-// RecentKey keys a result by the source's record, the other arguments and the client's image needs.
+// RecentKey keys a result by the source's record and the other arguments.
 func RecentKey(record *rustle.Record, args any, c *rustle.Call) string {
-	data, _ := json.Marshal([]any{record.Key, args, c.Client.ImageMeta != nil})
+	data, _ := json.Marshal([]any{record.Key, args})
 	return string(data)
 }
 

@@ -75,7 +75,7 @@ func (f *fixtures) call(t *testing.T, client string) *rustle.Call {
 	}
 	// The fixture is in the repository, which needn't be under home (on Windows runners it isn't).
 	s.MediaRoots = append(s.MediaRoots, rustle.Real(filepath.Dir(inspection)))
-	return &rustle.Call{Ctx: context.Background(), Settings: s, Cache: rustle.NewCache(s.CacheDir, s.CacheBytes), Client: rustle.ProfileFor(client), Notes: &rustle.Notes{}}
+	return &rustle.Call{Ctx: context.Background(), Settings: s, Cache: rustle.NewCache(s.CacheDir, s.CacheBytes), Notes: &rustle.Notes{}}
 }
 
 func ptr(v float64) *float64 { return &v }

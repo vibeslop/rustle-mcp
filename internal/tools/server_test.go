@@ -83,11 +83,16 @@ type session struct {
 
 func connect(t *testing.T, ops Ops, client string) *session {
 	t.Helper()
+	return connectWith(t, testSettings(t), ops, client)
+}
+
+func connectWith(t *testing.T, settings *rustle.Settings, ops Ops, client string) *session {
+	t.Helper()
 	// transcribe is offered only where whisper.cpp and a model are installed; without a
 	// model it never is, so the tool surface doesn't depend on the machine.
 	t.Setenv("RUSTLE_WHISPER_MODEL", "")
 	server := &mcp.Server{Name: "rustle", Version: "test", Instructions: Instructions,
-		Tools: NewServer(testSettings(t), ops).Tools(), OnError: func(error) {}}
+		Tools: NewServer(settings, ops).Tools(), OnError: func(error) {}}
 	inR, inW := io.Pipe()
 	outR, outW := io.Pipe()
 	s := &session{t: t, in: inW, waiting: map[int]chan reply{}}
@@ -285,7 +290,7 @@ func TestLenientArguments(t *testing.T) {
 		{"watch_video", `{"source":"` + remoteSource + `","start_seconds":-5}`, "watch", `{"start":0}`, "start_seconds -5 clamped to 0"},
 		{"watch_video", `{"source":"` + remoteSource + `","frames":0}`, "watch", `{"frames":0,"detail":"digest"}`, ""},
 		{"watch_video", `{"source":"` + remoteSource + `","listen":true}`, "watch", `{"listen":"analysis","detail":"full"}`, ""},
-		{"watch_video", `{"source":"` + remoteSource + `","listen":"audio"}`, "watch", `{"listen":"audio"}`, "this client may not pass audio to the model; listen=analysis can"},
+		{"watch_video", `{"source":"` + remoteSource + `","listen":"audio"}`, "watch", `{"listen":"audio"}`, "some harnesses drop audio before the model; if you hear nothing, use listen=analysis"},
 		{"watch_video", `{"source":"` + remoteSource + `","listen":false}`, "watch", `{"listen":""}`, ""},
 		{"watch_video", `{"source":"` + remoteSource + `","query":"cats","fps":4}`, "watch", `{"fps":0,"query":"cats"}`, "fps ignored with query: the frames are where it is said"},
 		{"watch_video", `{"source":"` + remoteSource + `","frames":0,"detail":"none","query":"cats"}`, "watch", `{"query":"cats"}`, ""},
@@ -400,18 +405,6 @@ func TestOperationErrorsKeepTheirCodeRetryabilityAndRecovery(t *testing.T) {
 	}
 	equal(t, result.Content[0].Text,
 		`{"error":"YouTube is rate limiting this connection.","code":"RATE_LIMITED","retryable":true,"recovery":"Wait.","retry_after_seconds":300}`)
-}
-
-func TestAudioOutputFollowsTheClient(t *testing.T) {
-	// Claude gets analysis, others audio.
-	for client, output := range map[string]string{"claude-code": "analysis", "codex-mcp-client": "audio"} {
-		r := &recorder{}
-		session := connect(t, fakeOps(r), client)
-		session.call("watch_video", map[string]any{"source": remoteSource, "listen": true})
-		if got := r.list()[0].args.(WatchArgs).Listen; got != output {
-			t.Errorf("%s got %s, want %s", client, got, output)
-		}
-	}
 }
 
 func TestRenderPutsMetadataFirstAndSharesTheBlockWithLeadingText(t *testing.T) {

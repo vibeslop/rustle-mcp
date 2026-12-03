@@ -46,7 +46,7 @@ func testSettings(t *testing.T) *rustle.Settings {
 func newCall(t *testing.T, s *rustle.Settings, client string) *rustle.Call {
 	t.Cleanup(rustle.FlushRecords)
 	return &rustle.Call{Ctx: context.Background(), Settings: s, Cache: rustle.NewCache(s.CacheDir, s.CacheBytes),
-		Client: rustle.ProfileFor(client), Notes: &rustle.Notes{}}
+		Notes: &rustle.Notes{}}
 }
 
 // needFFmpeg skips a test that decodes when ffmpeg isn't installed.

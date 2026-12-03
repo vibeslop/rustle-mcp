@@ -1,9 +1,6 @@
 package rustle
 
-import (
-	"math"
-	"strings"
-)
+import "math"
 
 // SheetWidth is image geometry every harness passes through untouched.
 //
@@ -51,22 +48,8 @@ func CropSize(width, height int, area float64, edge, limit int) [2]int {
 	return [2]int{max(1, int(Round(float64(width)*scale))), max(1, int(Round(float64(height)*scale)))}
 }
 
-// Profile is what the connected harness does with images and audio.
-type Profile struct {
-	Name string
-	// HearsAudio is false for clients that save audio blocks to a file the model never
-	// hears (Claude).
-	HearsAudio bool
-	// ImageMeta is merged into every image block's _meta, e.g. Codex's request for original detail.
-	ImageMeta map[string]any
-}
-
-func ProfileFor(name string) Profile {
-	id := strings.ToLower(name)
-	profile := Profile{Name: name, HearsAudio: !strings.Contains(id, "claude")}
-	// Codex sends MCP images at "high" detail unless the block asks for the original.
-	if strings.Contains(id, "codex") {
-		profile.ImageMeta = map[string]any{"codex/imageDetail": "original"}
-	}
-	return profile
-}
+// ImageMeta is every image block's _meta. Codex sends MCP images at "high" detail, a
+// 768 px short side, unless the block asks for the original; other harnesses ignore a key
+// in another's namespace. Sent to every client, so results don't depend on the name a
+// harness gives, which Rustle can't verify and which changes when a harness is renamed.
+var ImageMeta = map[string]any{"codex/imageDetail": "original"}

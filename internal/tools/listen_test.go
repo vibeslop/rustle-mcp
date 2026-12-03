@@ -45,11 +45,10 @@ func TestListenAnalysesTheBeepFixture(t *testing.T) {
 	equal(t, c.Notes.List(), []string{})
 	block := result.Content[0]
 	equal(t, block.Type, "image")
-	equal(t, block.Meta, map[string]any(nil))
-	codex := listenOK(t, newCall(t, s, "codex-cli"), ListenArgs{Source: beep, Start: 2, Seconds: 1, Output: "analysis"})
-	equal(t, codex.Content[0].Meta, map[string]any{"codex/imageDetail": "original"})
-	equal(t, metaField(codex.Meta, "span"), any([]float64{2, 3}))
-	equal(t, metaField(codex.Meta, "next_start_seconds"), any(3.0))
+	equal(t, block.Meta, map[string]any{"codex/imageDetail": "original"})
+	part := listenOK(t, newCall(t, s, "codex-cli"), ListenArgs{Source: beep, Start: 2, Seconds: 1, Output: "analysis"})
+	equal(t, metaField(part.Meta, "span"), any([]float64{2, 3}))
+	equal(t, metaField(part.Meta, "next_start_seconds"), any(3.0))
 }
 
 func TestListenReturnsLosslessFLACForClientsThatHearAudio(t *testing.T) {

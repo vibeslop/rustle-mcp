@@ -61,7 +61,6 @@ type Call struct {
 	Ctx      context.Context
 	Settings *Settings
 	Cache    *Cache
-	Client   Profile
 	// Notes are short remarks about clamped or ignored arguments, shown in the metadata.
 	Notes *Notes
 }

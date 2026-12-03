@@ -119,7 +119,7 @@ func sizeFor(native [2]int, width, height int, args FrameArgs) [2]int {
 }
 
 func image(data []byte, mimeType string, c *rustle.Call) rustle.Block {
-	return rustle.Block{Type: "image", Data: rustle.B64(data), MimeType: mimeType, Meta: c.Client.ImageMeta}
+	return rustle.Block{Type: "image", Data: rustle.B64(data), MimeType: mimeType, Meta: rustle.ImageMeta}
 }
 
 // cropped is a lossless PNG of a rectangle of a frame.

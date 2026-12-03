@@ -161,7 +161,7 @@ func NewServer(settings *rustle.Settings, ops Ops) *Server {
 var remote = regexp.MustCompile(`(?i)^https?:`)
 
 // tool makes one tool: parse turns raw arguments into T, op does the work.
-func tool[T any](s *Server, name, description string, schema *rustle.Obj, parse func(*Args, rustle.Profile) (T, error), op Op[T], remember bool, sourceOf func(T) string) mcp.Tool {
+func tool[T any](s *Server, name, description string, schema *rustle.Obj, parse func(*Args) (T, error), op Op[T], remember bool, sourceOf func(T) string) mcp.Tool {
 	return mcp.Tool{Name: name, Description: description, Schema: schema, Call: func(ctx context.Context, client string, raw map[string]any) (out mcp.Result) {
 		started := time.Now()
 		defer func() {
@@ -170,14 +170,13 @@ func tool[T any](s *Server, name, description string, schema *rustle.Obj, parse 
 				out = errorResult(fmt.Errorf("panic: %v\n%s", r, debug.Stack()))
 			}
 		}()
-		profile := rustle.ProfileFor(client)
 		args := NewArgs(raw)
-		parsed, err := parse(args, profile)
+		parsed, err := parse(args)
 		if err != nil {
 			return errorResult(err)
 		}
 		args.Finish()
-		keyData, _ := json.Marshal([]any{name, parsed, profile.HearsAudio, profile.ImageMeta != nil})
+		keyData, _ := json.Marshal([]any{name, parsed})
 		key := string(keyData)
 		notes := args.Notes.List()
 		s.mu.Lock()
@@ -188,7 +187,7 @@ func tool[T any](s *Server, name, description string, schema *rustle.Obj, parse 
 			result = hit.result
 			notes = append(notes, hit.notes...)
 		} else {
-			call := &rustle.Call{Ctx: ctx, Settings: s.settings, Cache: s.cache, Client: profile, Notes: &rustle.Notes{}}
+			call := &rustle.Call{Ctx: ctx, Settings: s.settings, Cache: s.cache, Notes: &rustle.Notes{}}
 			call.Notes.Add(notes...)
 			result, err = op(call, parsed)
 			if err != nil {
@@ -240,7 +239,7 @@ func (s *Server) Tools() []mcp.Tool {
 		tool(s, "find_videos", "Search YouTube, list a channel, or list the videos on a page or local folder.",
 			object(nil, "query", str("Search terms"), "channel", str("Channel URL, ID or @handle"), "url", str("Page or folder to list"),
 				"limit", integer("1-25, default 10")),
-			func(a *Args, _ rustle.Profile) (FindArgs, error) {
+			func(a *Args) (FindArgs, error) {
 				query, err := a.String("query", "")
 				if err != nil {
 					return FindArgs{}, err
@@ -274,14 +273,14 @@ func (s *Server) Tools() []mcp.Tool {
 				"detail", enum("Speech: key sentences, every word, or none", "digest", "full", "none"),
 				"query", str("Only speech containing this (a|b: either), with frames there"),
 				"language", str("e.g. en; default: the spoken language"),
-				"listen", enum("Add the sound; the span is then at most 60 s. analysis: a spectrogram, for models that can't hear", "audio", "analysis")},
+				"listen", enum("Add the sound; the span is then at most 60 s. true: a spectrogram. audio: FLAC, often dropped", "audio", "analysis")},
 				transcribe...)...),
 			parseWatch, s.ops.Watch, false, func(a WatchArgs) string { return a.Source }),
 
 		tool(s, "inspect_frame", "One lossless frame, 672 px. For small text, UI or faces, crop: full detail at no more tokens, small regions enlarged up to 4x.",
 			object([]string{"source", "at_seconds"}, "source", sourceSchema(), "at_seconds", num(""), "crop", crop(),
 				"detail", enum("full: every source pixel (1080p: 2,700 tokens)", "fit", "full")),
-			func(a *Args, _ rustle.Profile) (FrameArgs, error) {
+			func(a *Args) (FrameArgs, error) {
 				src, err := a.Source()
 				if err != nil {
 					return FrameArgs{}, err
@@ -312,7 +311,7 @@ func (s *Server) Tools() []mcp.Tool {
 
 // parseWatch reads watch_video's arguments: three senses, each with its own switch
 // (frames, detail, listen), so a call asks for exactly what it needs.
-func parseWatch(a *Args, profile rustle.Profile) (WatchArgs, error) {
+func parseWatch(a *Args) (WatchArgs, error) {
 	src, err := a.Source()
 	if err != nil {
 		return WatchArgs{}, err
@@ -376,7 +375,7 @@ func parseWatch(a *Args, profile rustle.Profile) (WatchArgs, error) {
 	if args.Transcribe, err = a.Boolean("transcribe"); err != nil {
 		return WatchArgs{}, err
 	}
-	if args.Listen, err = listenArg(a, profile); err != nil {
+	if args.Listen, err = listenArg(a); err != nil {
 		return WatchArgs{}, err
 	}
 	// Watching gets every word, as does a span with an end, which asks to read that part,
@@ -396,12 +395,11 @@ func parseWatch(a *Args, profile rustle.Profile) (WatchArgs, error) {
 	return args, nil
 }
 
-// listenArg is the sound a call asks for: listen=true picks what the client can take.
-func listenArg(a *Args, profile rustle.Profile) (string, error) {
-	fallback := "analysis"
-	if profile.HearsAudio {
-		fallback = "audio"
-	}
+// listenArg is the sound a call asks for. listen=true is the spectrogram, which reaches
+// the model in every harness; audio blocks reach it only in some (Claude Code and
+// Antigravity drop them), and a server can't tell which from the name a harness gives.
+func listenArg(a *Args) (string, error) {
+	const fallback = "analysis"
 	value, ok := a.take("listen")
 	if !ok {
 		return "", nil
@@ -419,9 +417,7 @@ func listenArg(a *Args, profile rustle.Profile) (string, error) {
 		case "true", "auto":
 			return fallback, nil
 		case "audio":
-			if !profile.HearsAudio {
-				a.Notes.Add("this client may not pass audio to the model; listen=analysis can")
-			}
+			a.Notes.Add("some harnesses drop audio before the model; if you hear nothing, use listen=analysis")
 			return v, nil
 		case "analysis":
 			return v, nil
