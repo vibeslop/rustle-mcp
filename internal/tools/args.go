@@ -3,6 +3,7 @@ package tools
 import (
 	"fmt"
 	"math"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -171,14 +172,34 @@ func (a *Args) Source() (string, error) {
 	return value, nil
 }
 
+var clock = regexp.MustCompile(`^(?:(\d+):)?(\d{1,2}):(\d{1,2}(?:\.\d+)?)$`)
+
+// Seconds is a time in seconds; false when it is missing or empty. Agents copy times as
+// shown, "6:50" or "1:02:03", and that clock is read as seconds with a note.
+func (a *Args) Seconds(name string) (float64, bool, error) {
+	if value, ok := a.raw[name].(string); ok {
+		if m := clock.FindStringSubmatch(rustle.TrimSpace(value)); m != nil {
+			a.take(name)
+			hours, minutes, seconds := rustle.Number(m[1]), rustle.Number(m[2]), rustle.Number(m[3])
+			if m[1] == "" {
+				hours = 0
+			}
+			total := float64(hours*3600) + float64(minutes*60) + seconds
+			a.Notes.Add(fmt.Sprintf("%s %q read as %s", name, rustle.TrimSpace(value), rustle.Short(total)))
+			return total, true, nil
+		}
+	}
+	return a.Number(name)
+}
+
 // Span is start_seconds and end_seconds; end is nil when not given.
 func (a *Args) Span() (float64, *float64, error) {
-	start, _, err := a.Number("start_seconds")
+	start, _, err := a.Seconds("start_seconds")
 	if err != nil {
 		return 0, nil, err
 	}
 	start = rustle.Clamp("start_seconds", start, 0, math.Inf(1), a.Notes)
-	end, ok, err := a.Number("end_seconds")
+	end, ok, err := a.Seconds("end_seconds")
 	if err != nil {
 		return 0, nil, err
 	}

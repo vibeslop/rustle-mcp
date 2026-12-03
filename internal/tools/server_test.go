@@ -299,6 +299,12 @@ func TestLenientArguments(t *testing.T) {
 		{"inspect_frame", `{"source":"` + remoteSource + `","at_seconds":3,"crop":[0.6,0,0.6,1]}`, "frame", `{"crop":[0.6,0,0.4,1]}`, "crop clipped to the frame: [0.6, 0, 0.4, 1]"},
 		{"watch_video", `{"source":"` + remoteSource + `","seconds":300,"mode":"transcript"}`, "watch", `{"start":0}`, "ignored unknown arguments: mode, seconds"},
 		{"watch_video", `{"source":"` + remoteSource + `","start_seconds":"90"}`, "watch", `{"start":90}`, ""},
+		// Times as videos show them, and the meanings of detail's values, are what agents pass.
+		{"watch_video", `{"source":"` + remoteSource + `","start_seconds":"6:50","end_seconds":"1:02:03.5"}`, "watch", `{"start":410,"end":3723.5}`, `start_seconds "6:50" read as 410`},
+		{"watch_video", `{"source":"` + remoteSource + `","frames":12,"detail":"key sentences"}`, "watch", `{"detail":"digest"}`, `detail "key sentences" read as "digest"`},
+		{"watch_video", `{"source":"` + remoteSource + `","fps":0.1}`, "watch", `{"fps":0.1,"detail":"full"}`, ""},
+		{"inspect_frame", `{"source":"` + remoteSource + `","start_seconds":"6:50"}`, "frame", `{"at":410}`, "start_seconds read as at_seconds"},
+		{"inspect_frame", `{"source":"` + remoteSource + `","time":12.5}`, "frame", `{"at":12.5}`, "time read as at_seconds"},
 		// A span asks to read that part, so it gets every word; the whole video gets the digest.
 		{"watch_video", `{"source":"` + remoteSource + `","start_seconds":60,"end_seconds":120}`, "watch", `{"detail":"full"}`, ""},
 		// By default a call watches as a person does: a frame a second, every word.

@@ -59,6 +59,9 @@ func Span(duration, start float64, end *float64, notes *rustle.Notes, last, leng
 	return start, *end, nil
 }
 
+// MinFPS is the slowest watching: below it, frames are an overview's (MakePlan).
+const MinFPS = 0.2
+
 // pastEnd is the note for an end_seconds past the media's end. The frames and the speech
 // read beside them both clamp it, and one call's identical notes are shown once.
 func pastEnd(end, duration float64) string {
@@ -108,6 +111,19 @@ func MakePlan(record *rustle.Record, args WatchArgs, notes *rustle.Notes) (*Plan
 	start, end, err := Span(duration, args.Start, args.End, notes, step, length)
 	if err != nil {
 		return nil, err
+	}
+	if fps > 0 && fps < MinFPS {
+		// Frames this far apart are an overview's: taken exactly, each YouTube frame needed a
+		// window of its own. As an overview they may move to a keyframe or come from the
+		// storyboard, within half the spacing.
+		end = math.Min(end, start+length)
+		count := max(1, min(args.Frames, int(math.Ceil((end-start)*fps-1e-6))))
+		times := make([]float64, count)
+		for i := range times {
+			times[i] = rustle.MS(start + float64(i)/fps)
+		}
+		notes.Add(fmt.Sprintf("fps %s is under %s: an overview, a frame every %s s", rustle.Short(fps), rustle.Short(MinFPS), rustle.Short(1/fps)))
+		return &Plan{Start: start, End: end, Times: times, Covered: end}, nil
 	}
 	if fps > 0 {
 		var times []float64
