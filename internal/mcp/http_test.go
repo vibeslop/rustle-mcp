@@ -74,7 +74,7 @@ func TestHTTPSessionCarriesTheClient(t *testing.T) {
 	defer first.Close()
 	resp := post(t, first.URL+"/mcp", "t", "", `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","clientInfo":{"name":"claude-ai"}}}`)
 	session := resp.Header.Get(sessionHeader)
-	if body := read(t, resp); !strings.Contains(body, `"protocolVersion":"2025-06-18"`) || session == "" {
+	if body := read(t, resp); !strings.Contains(body, `"protocolVersion":"2025-06-18"`) || !strings.Contains(body, `"tools":{"listChanged":false}`) || session == "" {
 		t.Fatalf("initialize: session %q, body %s", session, body)
 	}
 	if resp := post(t, first.URL+"/mcp", "t", session, `{"jsonrpc":"2.0","method":"notifications/initialized"}`); resp.StatusCode != http.StatusAccepted {

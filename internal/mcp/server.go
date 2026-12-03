@@ -197,7 +197,7 @@ func (s *Server) initialize(params json.RawMessage) (*rustle.Obj, string) {
 	}
 	return rustle.NewObj().
 		Set("protocolVersion", version).
-		Set("capabilities", rustle.NewObj().Set("tools", rustle.NewObj().Set("listChanged", true))).
+		Set("capabilities", rustle.NewObj().Set("tools", rustle.NewObj().Set("listChanged", false))).
 		Set("serverInfo", rustle.NewObj().Set("name", s.Name).Set("version", s.Version)).
 		Set("instructions", s.Instructions), p.ClientInfo.Name
 }
