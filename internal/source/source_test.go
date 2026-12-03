@@ -69,6 +69,8 @@ const (
 	notAVideoFix = "Pass a watch, shorts, embed, live or youtu.be link; find_videos(query=...) finds one."
 	channelLink  = "This is a YouTube channel link, not a video."
 	defaultFix   = "Check the source and arguments, then retry."
+	malformed    = "The YouTube video id gqYldhjZVk looks malformed or truncated: it has 10 characters, and ids have 11."
+	malformedFix = "Check the id for a lost character, often a leading '-' (-gqYldhjZVk), or pass the full link; find_videos(query=...) finds the video by its title."
 )
 
 func TestYouTubeID(t *testing.T) {
@@ -96,7 +98,6 @@ func TestYouTubeID(t *testing.T) {
 	for _, link := range []string{
 		"https://www.youtube.com/embed/videoseries?list=PL1",
 		"https://www.youtube.com/playlist?list=PL1",
-		"https://www.youtube.com/watch?v=short",
 		"https://www.youtube.com/",
 		"https://youtu.be/",
 	} {
@@ -109,8 +110,18 @@ func TestYouTubeID(t *testing.T) {
 		_, err := YouTubeID(link)
 		wantError(t, err, "INVALID_SOURCE", channelLink, `Call find_videos(channel="`+link+`") to list its videos, then pass one video's link.`)
 	}
+	// An id that lost its leading '-' is said to be one, not a playlist or a missing file.
+	for _, link := range []string{
+		"https://www.youtube.com/watch?v=gqYldhjZVk", "https://youtu.be/gqYldhjZVk", "https://www.youtube.com/shorts/gqYldhjZVk",
+		"https://www.youtube.com/embed/gqYldhjZVk", "https://www.youtube.com/live/gqYldhjZVk?si=x",
+	} {
+		_, err := YouTubeID(link)
+		wantError(t, err, "INVALID_SOURCE", malformed, malformedFix)
+	}
+	_, err := YouTubeID("https://www.youtube.com/watch?v=short")
+	wantError(t, err, "INVALID_SOURCE", "The YouTube video id short looks malformed or truncated: it has 5 characters, and ids have 11.", "")
 	long := "https://www.youtube.com/@mkbhd?" + strings.Repeat("x", 300)
-	_, err := YouTubeID(long)
+	_, err = YouTubeID(long)
 	wantError(t, err, "INVALID_SOURCE", channelLink, `Call find_videos(channel="<this link>") to list its videos, then pass one video's link.`)
 }
 
@@ -211,6 +222,15 @@ func TestIdentify(t *testing.T) {
 		for _, raw := range []string{"jNQXAC9IVRw", " youtu.be/jNQXAC9IVRw ", "https://www.youtube.com/shorts/jNQXAC9IVRw#t=1"} {
 			same(t, identify(t, raw), want)
 		}
+	})
+
+	t.Run("a bare id a character short is a malformed id, unless a file has that name", func(t *testing.T) {
+		_, err := Identify("gqYldhjZVk", s)
+		wantError(t, err, "INVALID_SOURCE", "No file is named gqYldhjZVk. "+malformed, malformedFix)
+		_, err = Identify("youtu.be/gqYldhjZVk", s)
+		wantError(t, err, "INVALID_SOURCE", malformed, malformedFix)
+		write(t, filepath.Join(dir, "gqYldhjZVk"), mp4Head)
+		same(t, identify(t, "gqYldhjZVk").Kind, "local")
 	})
 
 	t.Run("a bare id or domain path is a file when one of that name exists", func(t *testing.T) {

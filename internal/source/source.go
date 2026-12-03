@@ -130,6 +130,9 @@ func YouTubeID(source string) (string, error) {
 	if candidate != "videoseries" && videoID.MatchString(candidate) {
 		return candidate, nil
 	}
+	if candidate != "" && candidate != "videoseries" {
+		return "", malformedID(candidate, "")
+	}
 	if channelPath.MatchString(pathname) {
 		channel := source
 		if rustle.UTF16Len(source) > 300 {
@@ -140,6 +143,21 @@ func YouTubeID(source string) (string, error) {
 	}
 	return "", rustle.Fail("Use a YouTube video link, not a playlist, search or home page.", "INVALID_SOURCE",
 		"Pass a watch, shorts, embed, live or youtu.be link; find_videos(query=...) finds one.")
+}
+
+// nearID is a bare word one character off a video id's length: an id with a character
+// lost or added in copying, most often a leading '-' that was read as a flag.
+var nearID = regexp.MustCompile(`^[A-Za-z0-9_-]{10}$|^[A-Za-z0-9_-]{12}$`)
+
+// malformedID says a YouTube video id has the wrong length, which otherwise reads as a
+// missing file or a link to something other than a video.
+func malformedID(id, prefix string) *rustle.Error {
+	shown := id
+	if rustle.UTF16Len(id) > 40 {
+		shown = "this id"
+	}
+	return rustle.Fail(fmt.Sprintf("%sThe YouTube video id %s looks malformed or truncated: it has %d characters, and ids have 11.", prefix, shown, rustle.UTF16Len(id)), "INVALID_SOURCE",
+		"Check the id for a lost character, often a leading '-' (-"+shown+"), or pass the full link; find_videos(query=...) finds the video by its title.")
 }
 
 // DisplayPath writes the home folder as ~, which is shorter and keeps the user name out.
@@ -271,6 +289,9 @@ func Identify(raw string, s *rustle.Settings) (Identity, error) {
 	// A bare video id, as find_videos lists them, unless a file of that name is meant.
 	if videoID.MatchString(source) && !exists(source) {
 		source = "https://www.youtube.com/watch?v=" + source
+	}
+	if nearID.MatchString(source) && !exists(source) {
+		return Identity{}, malformedID(source, "No file is named "+source+". ")
 	}
 	// "youtu.be/ID" or "example.com/clip.mp4" pasted without a scheme.
 	if !schemePrefix.MatchString(source) && bareDomain.MatchString(source) && !exists(source) {
