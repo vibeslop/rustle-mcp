@@ -274,6 +274,16 @@ func FrameAt(ctx context.Context, source *Input, at float64, size [2]int, crop *
 			at = math.Min(at, last)
 		}
 	}
+	// A variable-rate video can hold a frame for longer than one frame step, and the decode
+	// below then finds the next frame instead. The file's index knows when the frame on
+	// screen began.
+	if indexable(source) {
+		if index := IndexOf(source.Input); index != nil {
+			if began, ok := index.ShownAt(at); ok && began < at-step {
+				at = began
+			}
+		}
+	}
 	var best *DecodedFrame
 	for _, lookback := range []float64{0, 3, 15, 60} {
 		request := FrameRequest{At: at, Native: source.Native, Size: size, Crop: crop, FPS: source.FPS, Start: source.Start, Offset: source.Offset, Lone: lone, Lookback: lookback}

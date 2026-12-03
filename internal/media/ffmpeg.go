@@ -112,6 +112,19 @@ type Probe struct {
 	Channels   int
 }
 
+// FrameRate is the rate a video's frames change at, from its average rate and its peak
+// (the shortest frame interval, or ffprobe's r_frame_rate). Variable-rate video, such as a
+// screen recording that holds a frame while nothing moves, averages far below its peak; the
+// average taken as the frame interval capped a 1.6 s recording's fps at 0.155 and its sheet
+// at one frame. Interlaced video's r_frame_rate is the field rate, twice the average, so only
+// a peak well above the average counts, and one above 240 fps is a stray timestamp.
+func FrameRate(average, peak float64) float64 {
+	if peak > 2.5*average && peak <= 240 {
+		return peak
+	}
+	return average
+}
+
 var (
 	refused403   = regexp.MustCompile(`Server returned 403|HTTP error 403`)
 	missing404   = regexp.MustCompile(`Server returned 404|HTTP error 404`)
@@ -249,19 +262,16 @@ func ProbeInput(ctx context.Context, input string, s *rustle.Settings) (*Probe, 
 			return nil, rustle.Fail("The video dimensions are missing or exceed the decoding limit.", "UNSUPPORTED_MEDIA", "Pass a video under 40 megapixels.")
 		}
 		p.Width, p.Height = int(width), int(height)
-		rate := video.AvgFrameRate
-		if rate == "" {
-			rate = video.RFrameRate
-		}
-		if rate == "" {
-			rate = "0/1"
-		}
-		if parts := strings.Split(rate, "/"); len(parts) == 2 {
-			num, den := rustle.Number(parts[0]), rustle.Number(parts[1])
-			if den > 0 && num > 0 {
-				p.FPS = num / den
+		ratio := func(rate string) float64 {
+			if parts := strings.Split(rate, "/"); len(parts) == 2 {
+				num, den := rustle.Number(parts[0]), rustle.Number(parts[1])
+				if den > 0 && num > 0 {
+					return num / den
+				}
 			}
+			return 0
 		}
+		p.FPS = FrameRate(ratio(video.AvgFrameRate), ratio(video.RFrameRate))
 	}
 	if audio != nil {
 		if r := rawNumber(audio.SampleRate); rustle.Finite(r) && r > 0 {

@@ -233,8 +233,15 @@ func mp4Probe(f *os.File) (probe *Probe) {
 			return true
 		}
 		samples := 0.0
+		// shortest is the shortest frame interval, in media ticks. The last frame's interval
+		// is whatever the muxer wrote, so a lone last entry doesn't count.
+		shortest := uint32(0)
 		for i, n := 0, int(u32(stts.start+4)); i < n; i++ {
-			samples += float64(u32(stts.start + 8 + i*8))
+			count, delta := u32(stts.start+8+i*8), u32(stts.start+12+i*8)
+			samples += float64(count)
+			if delta > 0 && (shortest == 0 || delta < shortest) && !(i == n-1 && count == 1 && n > 1) {
+				shortest = delta
+			}
 		}
 		// A fragmented file keeps its samples in moof boxes; ffprobe reads those.
 		if samples == 0 {
@@ -283,8 +290,15 @@ func mp4Probe(f *os.File) (probe *Probe) {
 				ticks = float64(u32(mdhd.start + 16))
 			}
 			p.HasVideo, p.Width, p.Height = true, width, height
-			if ticks > 0 && scale > 0 {
-				p.FPS = samples / (ticks / float64(scale))
+			if scale > 0 {
+				average, peak := 0.0, 0.0
+				if ticks > 0 {
+					average = samples / (ticks / float64(scale))
+				}
+				if shortest > 0 {
+					peak = float64(scale) / float64(shortest)
+				}
+				p.FPS = FrameRate(average, peak)
 			}
 		}
 		return true

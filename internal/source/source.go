@@ -318,8 +318,9 @@ func Identify(raw string, s *rustle.Settings) (Identity, error) {
 		return Identity{}, err
 	}
 	// Size and modification time are part of the key, so a re-rendered file is read again.
+	// v2: records cached before 1.3.0 hold a variable-rate video's average frame rate.
 	mtime := rustle.NumString(mtimeMs(info.ModTime()))
-	return Identity{Kind: "local", Source: path, Key: rustle.HashKey(fmt.Sprintf("local:%s:%d:%s", path, info.Size(), mtime))}, nil
+	return Identity{Kind: "local", Source: path, Key: rustle.HashKey(fmt.Sprintf("local:v2:%s:%d:%s", path, info.Size(), mtime))}, nil
 }
 
 // FileURLToPath is the local path a file URL names: the host must be empty or localhost,

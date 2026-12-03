@@ -30,6 +30,18 @@ type VideoIndex struct {
 	Ordered bool
 }
 
+// ShownAt is when the frame on screen at `at` began: the latest presentation time at or
+// before it.
+func (v *VideoIndex) ShownAt(at float64) (float64, bool) {
+	best, found := 0.0, false
+	for _, t := range v.Times {
+		if t <= at+tolerance && (!found || t > best) {
+			best, found = t, true
+		}
+	}
+	return best, found
+}
+
 var indexes = struct {
 	sync.Mutex
 	known map[string]*VideoIndex

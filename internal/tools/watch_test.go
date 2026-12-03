@@ -150,6 +150,26 @@ func TestWatchVideo(t *testing.T) {
 		}
 	})
 
+	t.Run("a variable-rate screen recording is sampled at the fps asked, not its average rate", func(t *testing.T) {
+		// 60 fps while something moves, held still between: about 4 fps on average. Taken
+		// as the frame interval, the average capped fps there and gave one frame.
+		vfr := filepath.Join(fx.dir, "screen.mov")
+		ffmpeg(t, "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=60:duration=1.6",
+			"-vf", "select='lt(t\\,0.05)+between(t\\,0.4\\,0.41)+between(t\\,0.8\\,0.81)+gte(t\\,1.55)'",
+			"-fps_mode", "vfr", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", vfr)
+		end := 1.2
+		result, c := watch(t, "claude-code", tools.WatchArgs{Source: vfr, FPS: 8, Frames: 120, End: &end})
+		listed := times(t, result.Meta)
+		if len(listed) < 3 || listed[0] != 0 {
+			t.Errorf("times %v, want the frames at 0, 0.4 and 0.8", listed)
+		}
+		for _, n := range c.Notes.List() {
+			if strings.Contains(n, "above the video's") {
+				t.Errorf("note %q", n)
+			}
+		}
+	})
+
 	t.Run("a crop follows one region: cells take its shape and what the whole frame's cells cost", func(t *testing.T) {
 		result, _ := watch(t, "claude-code", tools.WatchArgs{Source: inspection, Start: 4.5, FPS: 4, Frames: 6, Crop: magenta})
 		fields(t, result.Meta, map[string]string{

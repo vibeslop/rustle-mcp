@@ -52,6 +52,16 @@ func TestInspectFrame(t *testing.T) {
 		}
 	})
 
+	t.Run("in a variable-rate recording, the frame held on screen is the one returned", func(t *testing.T) {
+		vfr := filepath.Join(fx.dir, "held.mov")
+		// Frames at 0 and 0.4 s, then nothing new until 1.55 s.
+		ffmpeg(t, "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=60:duration=1.6",
+			"-vf", `select='lt(t\,0.01)+between(t\,0.4\,0.41)+gte(t\,1.55)'`,
+			"-fps_mode", "vfr", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", vfr)
+		result, _ := frame(t, tools.FrameArgs{Source: vfr, At: 1})
+		fields(t, result.Meta, map[string]string{"at": "0.4"})
+	})
+
 	t.Run("a frame fits 672 px; a crop costs no more than it, so a tall one arrives native and a small one enlarged", func(t *testing.T) {
 		hd := filepath.Join(fx.dir, "hd-frame.mp4")
 		ffmpeg(t, "-f", "lavfi", "-i", "testsrc2=size=1920x1080:rate=30:duration=1", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", hd)
