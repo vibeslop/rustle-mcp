@@ -2,18 +2,11 @@
 
 [![CI](https://github.com/vibeslop/rustle-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/vibeslop/rustle-mcp/actions/workflows/ci.yml)
 
-Rustle is an MCP server for AI agents to watch videos. Instead of letting the agent look at frames or read a transcript, it offers both at the same time with `watch_video`.
+Rustle is an MCP server that lets AI agents watch videos from YouTube, web pages, media URLs, and local files. It runs locally alongside Claude Code, Codex, Cursor, and Antigravity.
 
-You can send the agent YouTube and website links, as well as video files. Here is what you can ask it:
-
-1. Find me a guide for my situation based on your memories.
-2. I want to buy a new laptop. Watch several reviews and do online research. Ignore what you think is paid or provides low value. Then suggest which laptop to buy regardless of the budget.
+A transcript misses everything on screen: code, UI, slides, and bug recordings. Pasting screenshots misses what is said and wastes context tokens. Rustle gives the agent both together. It sends labeled contact sheets of frames followed by what is said during each frame. Consecutive near-identical frames share one cell. Every image is sized for model vision limits. For small text or UI, the agent can inspect a single lossless frame and crop in.
 
 ## Install
-
-Install it locally, or [host it on your own server](docs/hosting.md).
-
-Rustle requires no API key and has no telemetry. The videos are being analyzed by AI agents without requiring separate services.
 
 On macOS and Linux:
 
@@ -33,17 +26,44 @@ Anywhere else, with Go installed:
 go run github.com/vibeslop/rustle-mcp/v2@latest setup
 ```
 
-To update, run `rustle-mcp update`. It checks the download against the release's checksums, and [CHANGELOG.md](CHANGELOG.md) says what changed. Rustle never updates on its own.
+The install script runs `rustle-mcp setup`. It asks which of Claude Code, Codex, Cursor, and Antigravity to add Rustle to. Frames need `ffmpeg`. Transcripts and search work without it.
+
+To run Rustle on a server over HTTP instead of locally, see [Hosting](docs/hosting.md).
+
+## Tools
+
+`watch_video` watches at a frame per second with every spoken word, two minutes per call. It can also return an overview with a speech digest, or only the moments that match a query.
+
+`inspect_frame` returns one lossless frame at a timestamp. Adding a crop shows small text, code, or UI at full detail for no extra tokens. Small regions are enlarged up to 4x.
+
+`find_videos` searches YouTube, lists a channel, or lists the videos on a web page or in a local folder.
+
+## Example prompts
+
+> Watch `./bug-repro.mp4` and tell me what breaks in the UI right before the error appears.
+
+> In `<youtube-url>`, find where they set up the worker pool and inspect the config file they show on screen.
+
+> Search YouTube for recent talks on Go memory profiling, skim the top results, and summarize the changes they show in slides.
+
+> Watch this cooking video and write down the recipe, with the amounts and oven temperature shown on screen.
+
+> Find a beginner yoga routine on YouTube under 20 minutes and list each pose with the time it starts.
+
+## Privacy
+
+Rustle requires no API key, has no telemetry, and calls no inference API. Your agent's own model does the watching. Rustle contacts only the sources your agent asks for, plus YouTube's visitor id.
+
+## Updating
+
+Run `rustle-mcp update` to install the latest release. It checks the download against the release's checksums. Rustle never updates on its own. [CHANGELOG.md](CHANGELOG.md) says what changed.
 
 ## Documentation
 
-- [Hosting](docs/hosting.md)
-- [Configuration](docs/configuration.md)
+[Hosting](docs/hosting.md) covers running Rustle over HTTP on a server. [Configuration](docs/configuration.md) lists optional environment variables.
 
-## Contributing
+## Contributing and license
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## License
-
-[MIT](LICENSE)
+Licensed under the [MIT](LICENSE) license.
