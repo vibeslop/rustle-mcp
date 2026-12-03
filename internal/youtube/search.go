@@ -101,7 +101,7 @@ func lockup(card *jsonv.Object) *jsonv.Object {
 func Results(data any, limit int) ([]rustle.VideoRow, error) {
 	if jsonv.Obj(data) == nil || !jsonv.Truthy(jsonv.Get(data, "contents")) {
 		return nil, rustle.Fail("YouTube did not return public video results.", "UPSTREAM_UNAVAILABLE",
-			"Wait a minute and retry; consent pages or rate limits can block free browsing from this connection.").Retry(0)
+			"Wait a minute and retry. Consent pages or rate limits can block free browsing from this connection.").Retry(0)
 	}
 	return rowsOf(data, limit, text(jsonv.Get(data, "metadata", "channelMetadataRenderer", "title"))), nil
 }
@@ -222,7 +222,7 @@ func Search(c *rustle.Call, query string, limit int) ([]rustle.VideoRow, error) 
 		if strict > 1 {
 			closely = fmt.Sprintf("the first %d match", strict)
 		}
-		c.Notes.Add(closely + " the query closely; the rest loosely")
+		c.Notes.Add(closely + " the query closely, the rest loosely")
 	}
 	return rows, nil
 }

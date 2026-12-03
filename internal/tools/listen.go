@@ -48,7 +48,7 @@ func listen(c *rustle.Call, args ListenArgs) (*rustle.Result, error) {
 		asked := start
 		start = rustle.MS(math.Max(0, duration-args.Seconds))
 		end = duration
-		c.Notes.Add("start_seconds " + rustle.Short(asked) + " is past the end (" + rustle.Short(duration) + " s); used " + rustle.Short(start) + "-" + rustle.Short(end))
+		c.Notes.Add("start_seconds " + rustle.Short(asked) + " is past the end (" + rustle.Short(duration) + " s), used " + rustle.Short(start) + "-" + rustle.Short(end))
 	}
 	input, err := source.MediaInput(c, record, "audio", start, end)
 	if err != nil {
@@ -98,7 +98,7 @@ func listen(c *rustle.Call, args ListenArgs) (*rustle.Result, error) {
 				return nil, err
 			}
 		}
-		c.Notes.Add("shortened to fit one audio block; continue from next_start_seconds")
+		c.Notes.Add("shortened to fit one audio block. Continue from next_start_seconds")
 	}
 	keep := min(len(pcm.Channels[0]), int(rustle.Round((end-start)*float64(pcm.Rate))))
 	channels := make([][]float32, len(pcm.Channels))

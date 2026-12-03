@@ -208,7 +208,7 @@ func speak(c *rustle.Call, record *rustle.Record, args TranscriptArgs, fetchCapt
 		}
 		if !hasNext && !math.IsInf(heardTo, 1) && heardTo < limit {
 			next, hasNext = rustle.MS(heardTo), true
-			c.Notes.Add("transcribed up to " + rustle.Clock(heardTo) + "; call again with start_seconds=" + rustle.Short(heardTo) + " and transcribe=true for more")
+			c.Notes.Add("transcribed up to " + rustle.Clock(heardTo) + ". Call again with start_seconds=" + rustle.Short(heardTo) + " and transcribe=true for more")
 		}
 		out.lines, out.at = cut.Lines, cut.Starts
 		if len(cut.Lines) == 0 {
@@ -230,7 +230,7 @@ func speak(c *rustle.Call, record *rustle.Record, args TranscriptArgs, fetchCapt
 		meta.Set("matches", matches)
 	}
 	if digested {
-		meta.Set("digest", "… = skipped speech; query or detail=full for exact words")
+		meta.Set("digest", "… = skipped speech. query or detail=full gives the exact words")
 	}
 	if chapters != nil {
 		meta.Set("chapters", chapters)

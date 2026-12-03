@@ -54,15 +54,15 @@ const recovery = "watch_video with frames=0 still reads what is said."
 
 func accessDenied(detail string) *rustle.Error {
 	return rustle.Fail("YouTube refused the video streams: "+detail, "YOUTUBE_ACCESS_DENIED",
-		"Retry in a few minutes; YouTube sometimes refuses a network for a while. "+recovery+" A local copy or direct media URL avoids YouTube.").Retry(300)
+		"Retry in a few minutes. YouTube sometimes refuses a network for a while. "+recovery+" A local copy or direct media URL avoids YouTube.").Retry(300)
 }
 
 func rateLimited() *rustle.Error {
-	return rustle.Fail("YouTube is rate limiting this connection.", "RATE_LIMITED", "Wait a few minutes before retrying; "+recovery).Retry(120)
+	return rustle.Fail("YouTube is rate limiting this connection.", "RATE_LIMITED", "Wait a few minutes before retrying. "+recovery).Retry(120)
 }
 
 func unavailable(detail string) *rustle.Error {
-	return rustle.Fail("YouTube's media servers failed: "+detail, "UPSTREAM_UNAVAILABLE", "Wait briefly, then retry; "+recovery).Retry(0)
+	return rustle.Fail("YouTube's media servers failed: "+detail, "UPSTREAM_UNAVAILABLE", "Wait briefly, then retry. "+recovery).Retry(0)
 }
 
 var mimeParts = regexp.MustCompile(`^(audio|video)/(mp4|webm); codecs="([^"]+)"`)

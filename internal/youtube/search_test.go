@@ -198,7 +198,7 @@ func TestSearch(t *testing.T) {
 			titles = append(titles, r.Title)
 		}
 		equal(t, titles, []string{"Sourdough Is Easier Than I Expected", "What's new in home baking | Early look", "Looser"}, "titles")
-		equal(t, c.Notes.List(), []string{"the first 2 match the query closely; the rest loosely"}, "notes")
+		equal(t, c.Notes.List(), []string{"the first 2 match the query closely, the rest loosely"}, "notes")
 	})
 
 	t.Run("a listing follows the first continuation token to its limit, keeping the page's channel", func(t *testing.T) {

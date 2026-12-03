@@ -1038,9 +1038,9 @@ func SelectTrack(all []rustle.Caption, language, original string) (rustle.Captio
 	}
 	var notes []string
 	if language != "" {
-		notes = append(notes, fmt.Sprintf("No %s captions; returned %s. Available: %s.", language, chosen.Language, available(tracks)))
+		notes = append(notes, fmt.Sprintf("No %s captions, returned %s. Available: %s.", language, chosen.Language, available(tracks)))
 	} else if original != "" && !isOriginal(chosen, original) {
-		notes = append(notes, fmt.Sprintf("No captions in the original language (%s); returned %s.", original, chosen.Language))
+		notes = append(notes, fmt.Sprintf("No captions in the original language (%s), returned %s.", original, chosen.Language))
 	}
 	var human []rustle.Caption
 	for _, t := range tracks {
@@ -1131,7 +1131,7 @@ func FindSidecar(media, language string) (path, tag string, notes []string) {
 		if list == "" {
 			list = "none"
 		}
-		notes = append(notes, fmt.Sprintf("No %s sidecar; returned %s. Tagged sidecars: %s.", language, filepath.Base(f.path), list))
+		notes = append(notes, fmt.Sprintf("No %s sidecar, returned %s. Tagged sidecars: %s.", language, filepath.Base(f.path), list))
 	}
 	return f.path, f.tag, notes
 }
@@ -1233,7 +1233,7 @@ func Matches(units []Paragraph, query string, budget int) (found []Match, count 
 		return nil, 0, nil
 	}
 	if len(hits) > MaxMatches {
-		notes = append(notes, fmt.Sprintf("showing the first %d of %d matches; narrow the query or pass start_seconds", MaxMatches, len(hits)))
+		notes = append(notes, fmt.Sprintf("showing the first %d of %d matches. Narrow the query or pass start_seconds", MaxMatches, len(hits)))
 	}
 	// Each group is the units [from, to) and its first hit.
 	var groups [][3]int
@@ -1254,7 +1254,7 @@ func Matches(units []Paragraph, query string, budget int) (found []Match, count 
 		text := rustle.Clock(units[g[0]].Start) + " " + joinParts(parts)
 		size := Cost(text) + 1
 		if len(found) > 0 && used+size > budget {
-			notes = append(notes, "stopped at the size limit; narrow the query")
+			notes = append(notes, "stopped at the size limit. Narrow the query")
 			break
 		}
 		found = append(found, Match{Start: units[g[0]].Start, At: units[g[2]].Start, Text: text})

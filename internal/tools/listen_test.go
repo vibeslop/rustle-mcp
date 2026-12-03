@@ -71,7 +71,7 @@ func TestListenPastTheEndNamesTheSpanItUsed(t *testing.T) {
 	c := newCall(t, s, "claude-code")
 	result := listenOK(t, c, ListenArgs{Source: beep, Start: 50, Seconds: 20, Output: "analysis"})
 	equal(t, metaField(result.Meta, "span"), any([]float64{0, 6}))
-	equal(t, c.Notes.List(), []string{"start_seconds 50 is past the end (6 s); used 0-6"})
+	equal(t, c.Notes.List(), []string{"start_seconds 50 is past the end (6 s), used 0-6"})
 	_, err := listen(newCall(t, s, "claude-code"), ListenArgs{Source: testmedia.Inspection(), Start: 0, Seconds: 5, Output: "analysis"})
 	equal(t, failure(t, err).Code, "NO_AUDIO_TRACK")
 }
@@ -102,5 +102,5 @@ func TestFLACOverOneAudioBlockIsShortenedFromTheEnd(t *testing.T) {
 		t.Errorf("span %v", span)
 	}
 	equal(t, metaField(result.Meta, "next_start_seconds"), any(span[1]))
-	equal(t, c.Notes.List(), []string{"shortened to fit one audio block; continue from next_start_seconds"})
+	equal(t, c.Notes.List(), []string{"shortened to fit one audio block. Continue from next_start_seconds"})
 }

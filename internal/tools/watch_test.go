@@ -82,7 +82,7 @@ func TestSamplingPlan(t *testing.T) {
 			want   [2]float64
 			note   string
 		}{
-			{100, nil, 0, [2]float64{0, 8}, `past the end \(8 s\); showing 0-8`},
+			{100, nil, 0, [2]float64{0, 8}, `past the end \(8 s\), showing 0-8`},
 			{100, ptr(103), 0, [2]float64{5, 8}, ""},
 			{100, nil, 2, [2]float64{6, 8}, ""},
 			{2, ptr(20), 0, [2]float64{2, 8}, `end_seconds 20 lowered to the end \(8 s\)`},

@@ -49,7 +49,7 @@ func inspect(c *rustle.Call, record *rustle.Record, args FrameArgs) (*rustle.Res
 	at := math.Max(0, args.At)
 	if at > duration {
 		at = math.Max(0, duration-step)
-		c.Notes.Add("at " + rustle.Short(args.At) + " is past the end (" + rustle.Short(duration) + " s); showing the last frame")
+		c.Notes.Add("at " + rustle.Short(args.At) + " is past the end (" + rustle.Short(duration) + " s), showing the last frame")
 	}
 	native := [2]int{record.Width, record.Height}
 	region := [4]int{0, 0, native[0], native[1]}
@@ -81,7 +81,7 @@ func inspect(c *rustle.Call, record *rustle.Record, args FrameArgs) (*rustle.Res
 			return nil, err
 		}
 		mimeType = "image/jpeg"
-		c.Notes.Add("PNG over 3.5 MB, which Claude Code would re-encode; sent as high-quality JPEG. Pass a crop for lossless detail")
+		c.Notes.Add("PNG over 3.5 MB, which Claude Code would re-encode, sent as high-quality JPEG. Pass a crop for lossless detail")
 	}
 	scale := float64(size[0]) / float64(w)
 	smaller := "crop"

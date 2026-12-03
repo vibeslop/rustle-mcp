@@ -710,7 +710,7 @@ func LocalVideos(folder string, s *rustle.Settings, limit int) (source string, r
 	info, err := os.Stat(root)
 	if err != nil {
 		return "", nil, rustle.Fail(fmt.Sprintf("Folder not found: %s.", DisplayPath(root)), "SOURCE_NOT_FOUND",
-			"Check the path; pass an absolute path or one starting with ~.")
+			"Check the path, and pass an absolute path or one starting with ~.")
 	}
 	if !info.IsDir() {
 		return "", nil, rustle.Fail(fmt.Sprintf("%s is a file, not a folder.", DisplayPath(root)), "INVALID_SOURCE",

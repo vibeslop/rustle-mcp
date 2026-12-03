@@ -260,7 +260,7 @@ func find(c *rustle.Call, raw FindArgs) (*rustle.Result, error) {
 			for _, f := range found {
 				rows = append(rows, rustle.VideoRow{Title: f.Title, URL: f.URL})
 			}
-			meta = rustle.NewObj().Set("scope", "video sources in the page HTML; scripts not run").Set("source", args.URL)
+			meta = rustle.NewObj().Set("scope", "video sources in the page HTML, scripts not run").Set("source", args.URL)
 		default:
 			return nil, rustle.Fail("Unsupported url scheme '"+scheme+"'.", "INVALID_SOURCE",
 				"Pass an http(s) page, a YouTube channel link or a local folder.")
@@ -333,6 +333,6 @@ func long(rows []rustle.VideoRow) int {
 // subagents", Sonnet read it and watched every candidate itself in 4 runs of 4; worded
 // so, it delegated in 4 of 4.
 const choosing = "Before watching more than two of these, delegate: start one subagent per candidate, in parallel, " +
-	"on your smallest model (Haiku, Flash, Luna or similar). Each calls watch_video with frames=24 and replies in a few lines; " +
-	"then watch only the one you pick. Their frames and transcripts stay out of your context. " +
+	"on your smallest model (Haiku, Flash, Luna or similar). Each calls watch_video with frames=24 and replies in a few lines. " +
+	"Then watch only the one you pick. Their frames and transcripts stay out of your context. " +
 	"Only without subagents, watch them yourself."

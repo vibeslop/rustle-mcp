@@ -244,7 +244,7 @@ func TestTrackSelection(t *testing.T) {
 	t.Run("a missing language falls back to the original with a note", func(t *testing.T) {
 		chosen, notes := SelectTrack(dubbed, "de", "en")
 		equal(t, chosen.Language, "en")
-		equal(t, notes, []string{"No de captions; returned en. Available: ar, bn, en, fr-FR."})
+		equal(t, notes, []string{"No de captions, returned en. Available: ar, bn, en, fr-FR."})
 		chosen, _ = SelectTrack(dubbed, "fr", "en")
 		equal(t, chosen.Language, "fr-FR")
 	})
@@ -285,7 +285,7 @@ func TestSidecars(t *testing.T) {
 	}
 	equal(t, find(""), []any{"talk.en.vtt", "en", []string(nil)})
 	equal(t, find("de-DE"), []any{"talk.de.srt", "de", []string(nil)})
-	equal(t, find("fr"), []any{"talk.en.vtt", "en", []string{"No fr sidecar; returned talk.en.vtt. Tagged sidecars: en, de."}})
+	equal(t, find("fr"), []any{"talk.en.vtt", "en", []string{"No fr sidecar, returned talk.en.vtt. Tagged sidecars: en, de."}})
 	// Untagged before English, SRT before WebVTT.
 	for _, name := range []string{"talk.vtt", "talk.srt"} {
 		if err := os.WriteFile(filepath.Join(folder, name), nil, 0o600); err != nil {
@@ -349,7 +349,7 @@ func TestSearch(t *testing.T) {
 		}
 		text, count, notes := search(Paragraphs(cuesOf(rows), 0, 12), "example.com", 45000)
 		equal(t, count, 40)
-		equal(t, notes, []string{"showing the first 30 of 40 matches; narrow the query or pass start_seconds"})
+		equal(t, notes, []string{"showing the first 30 of 40 matches. Narrow the query or pass start_seconds"})
 		equal(t, strings.Count(text, "example.com"), 30)
 	})
 
@@ -358,7 +358,7 @@ func TestSearch(t *testing.T) {
 		if lines := strings.Split(text, "\n"); count < 2 || len(lines) != 1 || !lineStart.MatchString(lines[0]) {
 			t.Errorf("%d matches, lines %q", count, lines)
 		}
-		equal(t, notes, []string{"stopped at the size limit; narrow the query"})
+		equal(t, notes, []string{"stopped at the size limit. Narrow the query"})
 	})
 }
 

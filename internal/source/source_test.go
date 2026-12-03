@@ -66,11 +66,11 @@ func wantError(t *testing.T, err error, code, message, recovery string) {
 
 const (
 	notAVideo    = "Use a YouTube video link, not a playlist, search or home page."
-	notAVideoFix = "Pass a watch, shorts, embed, live or youtu.be link; find_videos(query=...) finds one."
+	notAVideoFix = "Pass a watch, shorts, embed, live or youtu.be link. find_videos(query=...) finds one."
 	channelLink  = "This is a YouTube channel link, not a video."
 	defaultFix   = "Check the source and arguments, then retry."
 	malformed    = "The YouTube video id gqYldhjZVk looks malformed or truncated: it has 10 characters, and ids have 11."
-	malformedFix = "Check the id for a lost character, often a leading '-' (-gqYldhjZVk), or pass the full link; find_videos(query=...) finds the video by its title."
+	malformedFix = "Check the id for a lost character, often a leading '-' (-gqYldhjZVk), or pass the full link. find_videos(query=...) finds the video by its title."
 )
 
 func TestYouTubeID(t *testing.T) {
@@ -298,7 +298,7 @@ func TestIdentify(t *testing.T) {
 			return
 		}
 		wantError(t, err, "SOURCE_NOT_FOUND", "Local file not found: "+DisplayPath(filepath.Join(dir, "C:/clip.mp4"))+".",
-			"Check the path; pass an absolute path or one starting with ~.")
+			"Check the path, and pass an absolute path or one starting with ~.")
 	})
 
 	t.Run("paths outside the roots are refused before anything about them is revealed", func(t *testing.T) {

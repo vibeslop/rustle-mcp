@@ -148,7 +148,7 @@ func TestListingLines(t *testing.T) {
 	t.Run("a page listing names its sources; a bare domain gets https", func(t *testing.T) {
 		served := serve(t, map[string]string{"*": `<video src="/clip.mp4"></video>`})
 		result, text := findOK(t, newCall(t, testSettings(t), "test"), FindArgs{URL: "https://example.com", Limit: 10})
-		equal(t, rustle.Compact(result.Meta), `{"scope":"video sources in the page HTML; scripts not run","source":"https://example.com","count":1}`)
+		equal(t, rustle.Compact(result.Meta), `{"scope":"video sources in the page HTML, scripts not run","source":"https://example.com","count":1}`)
 		equal(t, text, "title | source\nVideo | https://example.com/clip.mp4")
 		_, bare := findOK(t, newCall(t, testSettings(t), "test"), FindArgs{URL: "example.com/none/", Limit: 10})
 		equal(t, served.last(), "https://example.com/none/")

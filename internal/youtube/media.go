@@ -110,7 +110,7 @@ func fetchWindow(c *rustle.Call, record *rustle.Record, track string, start, end
 			return nil, accessDenied("the media server answered HTTP 403 (" + streams.Client + ")")
 		}
 		return nil, rustle.Fail("YouTube ended the playback session.", "PLAYBACK_REFRESH",
-			"Retry the call; Rustle starts a new playback session. "+recovery).Retry(0)
+			"Retry the call. Rustle starts a new playback session. "+recovery).Retry(0)
 	}
 }
 

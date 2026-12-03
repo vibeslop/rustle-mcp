@@ -222,7 +222,7 @@ func TestReadTranscript(t *testing.T) {
 		record.Duration = 2500
 		result := readOK(t, record, captions(map[string]string{"en": srv1(rows)}).fetch, query("example.com"))
 		equal(t, metaField(result.meta, "matches"), any(40))
-		equal(t, result.notes, []string{"showing the first 30 of 40 matches; narrow the query or pass start_seconds"})
+		equal(t, result.notes, []string{"showing the first 30 of 40 matches. Narrow the query or pass start_seconds"})
 		mentions := 0
 		for _, l := range result.lines {
 			if strings.Contains(l, "example.com") {
@@ -257,7 +257,7 @@ func TestReadTranscript(t *testing.T) {
 		fetch := dubbedFiles().fetch
 		result := readOK(t, dubbed(), fetch, language("de"))
 		equal(t, metaField(result.meta, "language"), any("en"))
-		equal(t, result.notes, []string{"No de captions; returned en. Available: ar, bn, en, fr-FR."})
+		equal(t, result.notes, []string{"No de captions, returned en. Available: ar, bn, en, fr-FR."})
 		equal(t, metaField(readOK(t, dubbed(), fetch, language("fr")).meta, "language"), any("fr-FR"))
 	})
 
@@ -397,7 +397,7 @@ func TestLocalSpeechRecognition(t *testing.T) {
 		equal(t, strings.TrimSpace(logged[1]), strconv.Itoa(44+600*16000*2))
 		equal(t, rustle.Compact(result.meta), `{"title":"Talk","duration":1500,"language":"en","captions":"whisper","span":[100,700],"next_start_seconds":700}`)
 		equal(t, result.lines, []string{"1:41 Hello and welcome. Today we look at lazy imports."})
-		equal(t, result.notes, []string{"transcribed up to 11:40; call again with start_seconds=700 and transcribe=true for more"})
+		equal(t, result.notes, []string{"transcribed up to 11:40. Call again with start_seconds=700 and transcribe=true for more"})
 		// The transcription is cached with the source, so asking again decodes nothing.
 		again := readOK(t, record, offline, from(100), transcribing(), withSettings(s))
 		equal(t, again.lines, result.lines)
@@ -434,7 +434,7 @@ func TestSidecars(t *testing.T) {
 		equal(t, readOK(t, record, offline, in, language("de-DE")).lines, []string{"0:01 Hallo & willkommen"})
 		french := readOK(t, record, offline, in, language("fr"))
 		equal(t, metaField(french.meta, "language"), any("en"))
-		equal(t, french.notes, []string{"No fr sidecar; returned talk.en.vtt. Tagged sidecars: en, de."})
+		equal(t, french.notes, []string{"No fr sidecar, returned talk.en.vtt. Tagged sidecars: en, de."})
 		os.Remove(filepath.Join(folder, "talk.en.vtt"))
 		os.Remove(filepath.Join(folder, "talk.de.srt"))
 		e := readFails(t, record, offline, in)

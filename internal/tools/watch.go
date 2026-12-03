@@ -47,7 +47,7 @@ func Span(duration, start float64, end *float64, notes *rustle.Notes, last, leng
 			wanted = length
 		}
 		moved := rustle.Round(math.Max(0, duration-wanted)*1000) / 1000
-		notes.Add(fmt.Sprintf("start %s is past the end (%s s); showing %s-%s", rustle.Short(start), rustle.Short(duration), rustle.Short(moved), rustle.Short(duration)))
+		notes.Add(fmt.Sprintf("start %s is past the end (%s s), showing %s-%s", rustle.Short(start), rustle.Short(duration), rustle.Short(moved), rustle.Short(duration)))
 		return moved, duration, nil
 	}
 	if end != nil && *end > duration {
@@ -101,7 +101,7 @@ func MakePlan(record *rustle.Record, args WatchArgs, notes *rustle.Notes) (*Plan
 	fps := args.FPS
 	if fps > 0 && record.FPS > 0 && fps > record.FPS {
 		// Sampling faster than the video changes frames only repeats them.
-		notes.Add(fmt.Sprintf("fps %s is above the video's %s fps; used that", rustle.Short(fps), rustle.Short(record.FPS)))
+		notes.Add(fmt.Sprintf("fps %s is above the video's %s fps, used that", rustle.Short(fps), rustle.Short(record.FPS)))
 		fps = record.FPS
 	}
 	length := 0.0
@@ -449,7 +449,7 @@ func watch(c *rustle.Call, args WatchArgs) (*rustle.Result, error) {
 	if args.Listen != "" && reach(args.End, record.Duration)-args.Start > ListenSeconds && args.Start+ListenSeconds < record.Duration {
 		end := args.Start + ListenSeconds
 		args.End = &end
-		c.Notes.Add("the span is at most 60 s with listen; continue from next_start_seconds")
+		c.Notes.Add("the span is at most 60 s with listen. Continue from next_start_seconds")
 	}
 	if args.Frames > 0 && !record.Video() {
 		c.Notes.Add("audio only: no frames")
@@ -710,7 +710,7 @@ func atMatches(record *rustle.Record, p *Plan, said *spoken, frames int, notes *
 		}
 	}
 	if len(exact.Times) > frames {
-		notes.Add(fmt.Sprintf("frames at the first %d of %d matches; raise frames for more", frames, len(exact.Times)))
+		notes.Add(fmt.Sprintf("frames at the first %d of %d matches. Raise frames for more", frames, len(exact.Times)))
 		exact.Times = exact.Times[:frames]
 	}
 	return exact
@@ -867,7 +867,7 @@ func sheets(c *rustle.Call, record *rustle.Record, p *Plan, crop *[4]float64) (*
 		meta.Set("merged", pairs)
 	}
 	if preview != nil {
-		meta.Set("preview", "YouTube storyboard thumbnails; inspect_frame shows full resolution")
+		meta.Set("preview", "YouTube storyboard thumbnails. inspect_frame shows full resolution")
 	}
 	return &rustle.Result{Meta: meta, Content: content}, nil
 }

@@ -154,7 +154,7 @@ func (s *Server) setup(w http.ResponseWriter, r *http.Request) {
 		{"Codex", "codex mcp add rustle --url " + url},
 		{"Cursor, in mcp.json", `"rustle": {"url": "` + url + `"}`},
 	}
-	how := "Connect a client to its private address, " + url + ", with YOUR_TOKEN replaced by the server's RUSTLE_TOKEN; rustle-mcp deploy prints the whole address."
+	how := "Connect a client to its private address, " + url + ", with YOUR_TOKEN replaced by the server's RUSTLE_TOKEN. rustle-mcp deploy prints the whole address."
 	if !strings.Contains(r.Header.Get("Accept"), "text/html") {
 		fmt.Fprintf(w, "%s is running. %s\n", strings.TrimSpace(s.Name+" "+s.Version), how)
 		for _, step := range steps {

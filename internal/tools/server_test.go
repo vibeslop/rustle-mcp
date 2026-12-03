@@ -291,7 +291,7 @@ func TestLenientArguments(t *testing.T) {
 		{"watch_video", `{"source":"` + remoteSource + `","start_seconds":-5}`, "watch", `{"start":0}`, "start_seconds -5 clamped to 0"},
 		{"watch_video", `{"source":"` + remoteSource + `","frames":0}`, "watch", `{"frames":0,"detail":"digest"}`, ""},
 		{"watch_video", `{"source":"` + remoteSource + `","listen":true}`, "watch", `{"listen":"analysis","detail":"full"}`, ""},
-		{"watch_video", `{"source":"` + remoteSource + `","listen":"audio"}`, "watch", `{"listen":"audio"}`, "some harnesses drop audio before the model; if you hear nothing, use listen=analysis"},
+		{"watch_video", `{"source":"` + remoteSource + `","listen":"audio"}`, "watch", `{"listen":"audio"}`, "some harnesses drop audio before the model. If you hear nothing, use listen=analysis"},
 		{"watch_video", `{"source":"` + remoteSource + `","listen":false}`, "watch", `{"listen":""}`, ""},
 		{"watch_video", `{"source":"` + remoteSource + `","query":"cats","fps":4}`, "watch", `{"fps":0,"query":"cats"}`, "fps ignored with query: the frames are where it is said"},
 		{"watch_video", `{"source":"` + remoteSource + `","frames":0,"detail":"none","query":"cats"}`, "watch", `{"query":"cats"}`, ""},

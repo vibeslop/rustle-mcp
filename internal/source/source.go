@@ -142,7 +142,7 @@ func YouTubeID(source string) (string, error) {
 			fmt.Sprintf(`Call find_videos(channel="%s") to list its videos, then pass one video's link.`, channel))
 	}
 	return "", rustle.Fail("Use a YouTube video link, not a playlist, search or home page.", "INVALID_SOURCE",
-		"Pass a watch, shorts, embed, live or youtu.be link; find_videos(query=...) finds one.")
+		"Pass a watch, shorts, embed, live or youtu.be link. find_videos(query=...) finds one.")
 }
 
 // nearID is a bare word one character off a video id's length: an id with a character
@@ -157,7 +157,7 @@ func malformedID(id, prefix string) *rustle.Error {
 		shown = "this id"
 	}
 	return rustle.Fail(fmt.Sprintf("%sThe YouTube video id %s looks malformed or truncated: it has %d characters, and ids have 11.", prefix, shown, rustle.UTF16Len(id)), "INVALID_SOURCE",
-		"Check the id for a lost character, often a leading '-' (-"+shown+"), or pass the full link; find_videos(query=...) finds the video by its title.")
+		"Check the id for a lost character, often a leading '-' (-"+shown+"), or pass the full link. find_videos(query=...) finds the video by its title.")
 }
 
 // DisplayPath writes the home folder as ~, which is shorter and keeps the user name out.
@@ -240,7 +240,7 @@ func LocalPath(input string, s *rustle.Settings) (string, error) {
 	info, err := os.Stat(path)
 	if err != nil {
 		return "", rustle.Fail(fmt.Sprintf("Local file not found: %s.", DisplayPath(path)), "SOURCE_NOT_FOUND",
-			"Check the path; pass an absolute path or one starting with ~.")
+			"Check the path, and pass an absolute path or one starting with ~.")
 	}
 	if info.IsDir() {
 		return "", rustle.Fail(fmt.Sprintf("%s is a folder, not a media file.", DisplayPath(path)), "INVALID_SOURCE",

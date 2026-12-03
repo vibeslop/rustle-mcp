@@ -291,7 +291,7 @@ func sheet(c *rustle.Call, record *rustle.Record, base string, level *Level, ind
 			return &sheetImage{width, height, rgb}, nil
 		}
 	}
-	return nil, rustle.Fail("A YouTube storyboard image could not be decoded.", "DECODE_FAILED", "Retry; frames decoded from the video itself still work.")
+	return nil, rustle.Fail("A YouTube storyboard image could not be decoded.", "DECODE_FAILED", "Retry. Frames decoded from the video itself still work.")
 }
 
 // StoryboardFrames is the storyboard frame nearest each requested time, as RGB. A frame's
@@ -332,7 +332,7 @@ func StoryboardFrames(c *rustle.Call, record *rustle.Record, times []float64) ([
 		x := (cell % level.Cols) * level.Width
 		y := (cell / level.Cols) * level.Height
 		if x >= img.width || y >= img.height {
-			return nil, rustle.Fail("A YouTube storyboard image is smaller than its spec says.", "DECODE_FAILED", "Retry; frames decoded from the video itself still work.")
+			return nil, rustle.Fail("A YouTube storyboard image is smaller than its spec says.", "DECODE_FAILED", "Retry. Frames decoded from the video itself still work.")
 		}
 		width, height := min(level.Width, img.width-x), min(level.Height, img.height-y)
 		out := make([]byte, width*height*3)

@@ -54,7 +54,7 @@ var errorStatuses = []int{400, 401, 403, 404, 405, 409, 410, 429, 500, 502, 503,
 
 func changed(what string) *rustle.Error {
 	return rustle.Fail(fmt.Sprintf("YouTube changed its %s, which this version of Rustle cannot read.", what), "YOUTUBE_CHANGED",
-		"Update rustle-mcp; until then use a direct media URL or a local file.")
+		"Update rustle-mcp. Until then, use a direct media URL or a local file.")
 }
 
 // blocked is the recovery when YouTube refuses every route the server has. A hosted
@@ -66,12 +66,12 @@ func HTTPError(status int) *rustle.Error {
 	switch status {
 	case 429:
 		return rustle.Fail("YouTube is rate limiting this connection (HTTP 429).", "RATE_LIMITED",
-			"Wait several minutes before retrying; fewer YouTube requests per minute avoid this.").Retry(300)
+			"Wait several minutes before retrying. Fewer YouTube requests per minute avoid this.").Retry(300)
 	case 401, 403:
 		return rustle.Fail(fmt.Sprintf("YouTube rejected the request (HTTP %d).", status), "YOUTUBE_ACCESS_DENIED",
 			blocked)
 	}
-	e := rustle.Fail(fmt.Sprintf("YouTube returned HTTP %d.", status), "UPSTREAM_UNAVAILABLE", "Wait briefly, then retry; verify the video link if it recurs.")
+	e := rustle.Fail(fmt.Sprintf("YouTube returned HTTP %d.", status), "UPSTREAM_UNAVAILABLE", "Wait briefly, then retry, and check the video link if it recurs.")
 	e.Retryable = status >= 500
 	return e
 }
