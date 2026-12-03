@@ -50,7 +50,7 @@ go run ./scripts/smoke http://localhost:8080/mcp/dev                 # the same 
 ./rustle-mcp deploy --name rustle-mcp-test   # a deployment of this checkout to try
 ```
 
-To release, tag the commit and push the tag: `git tag v1.2.3 && git push origin v1.2.3`. The tag starts `.github/workflows/release.yml`, which runs CI, cross-compiles a binary per platform and publishes them, with checksums, as a GitHub release. The install scripts fetch it from `releases/latest/download/`, so asset names carry no version.
+To release, rename CHANGELOG.md's "Unreleased" heading to the version (`## v1.2.3`), commit, then tag the commit and push the tag: `git tag v1.2.3 && git push origin v1.2.3`. The tag starts `.github/workflows/release.yml`, which runs CI, fails if the changelog has no section for the tag, cross-compiles a binary per platform, and publishes them as a GitHub release with an MCP bundle per platform, `server.json`, checksums and provenance attestations (`scripts/release` writes the bundles and `server.json` from the tag). The section's "Tool changes" lists every tool, argument and description that changed, since agents and their users see those. Removing or renaming a tool or argument is a new major version, with a new `/vN` module path. The install scripts fetch from `releases/latest/download/` and `rustle-mcp update` from the latest tag's downloads, so asset names carry no version.
 
 ## Ways to hurt yourself
 
