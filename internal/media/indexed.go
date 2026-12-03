@@ -2,6 +2,7 @@ package media
 
 import (
 	"context"
+	"math"
 	"slices"
 	"sort"
 
@@ -150,6 +151,46 @@ func indexedKeyframes(ctx context.Context, source *Input, times []float64, size 
 	for i, k := range chosen {
 		if k >= 0 {
 			out[i] = frames[k]
+		}
+	}
+	return out, true, nil
+}
+
+// windowKeys bounds the keyframes one window may hold; a window is about 10 s.
+const windowKeys = 64
+
+// windowKeyframes is the keyframe each overview time takes in a short file, chosen as
+// KeyframesFor chooses from an index: one pass decoding only the keyframes, where seeking
+// took a stacked decode, then another decode for each time whose keyframe before was too
+// far back. Eight parallel 10-minute overviews of 120 frames ran 1,330 ffmpeg processes
+// for 960 frames. It returns one entry per time (nil where no keyframe is close enough),
+// and false when the pass fails, for the seeking path.
+func windowKeyframes(ctx context.Context, source *Input, times []float64, size [2]int, o *SampleOptions) ([]*Sampled, bool, error) {
+	args := []string{"-hide_banner", "-nostdin", "-loglevel", "info", "-threads", "2", "-skip_frame", "nokey", "-copyts"}
+	args = append(args, InputArgs(source.Input)...)
+	args = append(args, "-map", "0:V:0", "-vf", ToCell(source, size, "")+",showinfo=checksum=0",
+		"-fps_mode", "passthrough", "-pix_fmt", "rgb24", "-f", "rawvideo", "pipe:1")
+	pictures, stderr, code, err := decodePictures(ctx, args, source, size, windowKeys, o, nil, false)
+	// A failed pass, such as one past windowKeys, leaves the times to the seeking path.
+	if err != nil {
+		if ctx.Err() != nil {
+			return nil, false, err
+		}
+		return nil, false, nil
+	}
+	stamps := ShowinfoTimes(stderr)
+	if code != 0 || len(pictures) == 0 || len(stamps) != len(pictures) {
+		return nil, false, nil
+	}
+	start := LoggedStart(stderr, source.Start)
+	index := &VideoIndex{Times: make([]float64, len(stamps)), Keys: make([]int, len(stamps))}
+	for i, t := range stamps {
+		index.Times[i], index.Keys[i] = math.Max(0, t-start+source.Offset), i
+	}
+	out := make([]*Sampled, len(times))
+	for i, k := range KeyframesFor(index, times, o.Spacing, o.Floor, o.Ceiling, frameStep(source)) {
+		if k >= 0 {
+			out[i] = sampled(pictures[k], index.Times[k], source, size)
 		}
 	}
 	return out, true, nil

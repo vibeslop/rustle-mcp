@@ -38,6 +38,9 @@ type Input struct {
 	Full bool
 	// Crop is [x, y, width, height] as fractions of the frame: cells show only this region.
 	Crop *[4]float64
+	// Window is a file of a few seconds of video, as YouTube windows are: decoding all its
+	// keyframes costs less than seeking to each time.
+	Window bool
 }
 
 // Sampled is a decoded cell, with the frame at display size when Input.Full asked for it.
@@ -542,6 +545,16 @@ func Sample(ctx context.Context, source *Input, times []float64, size [2]int, o 
 	if overview {
 		// A local MP4/MOV hands over its keyframes by its own index, without seeking.
 		frames, ok, err := indexedKeyframes(ctx, source, times, size, o)
+		if err != nil {
+			return nil, err
+		}
+		if ok {
+			indexed = true
+			copy(found, frames)
+		}
+	}
+	if overview && !indexed && source.Window {
+		frames, ok, err := windowKeyframes(ctx, source, times, size, o)
 		if err != nil {
 			return nil, err
 		}

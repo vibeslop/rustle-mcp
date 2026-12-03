@@ -145,9 +145,12 @@ func MediaInput(c *rustle.Call, record *rustle.Record, track string, start, end 
 		if err != nil {
 			return Input{}, err
 		}
-		info, err := media.ProbeInput(c.Ctx, window.Input, c.Settings)
-		if err != nil {
-			return Input{}, err
+		// A window is a fragmented MP4 whose boxes say what ffprobe would; WebM windows are probed.
+		info := media.FragmentProbe(window.Input)
+		if info == nil {
+			if info, err = media.ProbeInput(c.Ctx, window.Input, c.Settings); err != nil {
+				return Input{}, err
+			}
 		}
 		return Input{Input: window.Input, Start: info.Start, Offset: window.Offset, Size: [2]int{info.Width, info.Height}}, nil
 	}

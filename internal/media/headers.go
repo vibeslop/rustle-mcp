@@ -363,3 +363,152 @@ func ReadWAV(path string, start, end float64, mono bool) *PCM {
 	}
 	return &PCM{Channels: [][]float32{mix}, Rate: wav.Rate}
 }
+
+// FragmentProbe reads a fragmented MP4's start time and picture size from its boxes, as
+// ffprobe reports them, without starting ffprobe: a YouTube window is an init segment and
+// media segments, and probing each one took a third of the processes of a dense overview.
+// The start is the first fragment's decode time plus its first sample's composition
+// offset, less the edit list's media time. nil for anything else.
+func FragmentProbe(path string) (probe *Probe) {
+	defer func() {
+		if recover() != nil {
+			probe = nil
+		}
+	}()
+	f, err := os.Open(path)
+	if err != nil {
+		return nil
+	}
+	defer f.Close()
+	size := fileSize(f)
+	var moov, moof []byte
+	for at := int64(0); at+8 <= size && (moov == nil || moof == nil); {
+		head := readAt(f, at, 16)
+		if len(head) < 8 {
+			return nil
+		}
+		length := int64(binary.BigEndian.Uint32(head))
+		if length == 1 && len(head) == 16 {
+			length = int64(binary.BigEndian.Uint64(head[8:]))
+		}
+		if length < 8 {
+			return nil
+		}
+		switch string(head[4:8]) {
+		case "moov", "moof":
+			if length > 16<<20 {
+				return nil
+			}
+			if string(head[4:8]) == "moov" {
+				moov = readAt(f, at, int(length))
+			} else {
+				moof = readAt(f, at, int(length))
+			}
+		}
+		at += length
+	}
+	if moov == nil || moof == nil {
+		return nil
+	}
+	type track struct {
+		scale      uint32
+		mediaTime  int64
+		video      bool
+		width, hgt int
+	}
+	tracks := map[uint32]track{}
+	u32 := func(b []byte, at int) uint32 { return binary.BigEndian.Uint32(b[at:]) }
+	boxes(moov, 8, len(moov), func(trak box) bool {
+		if trak.kind != "trak" {
+			return true
+		}
+		tkhd := child(moov, &trak, "tkhd")
+		mdia := child(moov, &trak, "mdia")
+		mdhd := child(moov, mdia, "mdhd")
+		hdlr := child(moov, mdia, "hdlr")
+		if tkhd == nil || mdhd == nil || hdlr == nil {
+			return true
+		}
+		id := u32(moov, tkhd.start+12)
+		t := track{scale: u32(moov, mdhd.start+12)}
+		if moov[tkhd.start] == 1 {
+			id = u32(moov, tkhd.start+20)
+		}
+		if moov[mdhd.start] == 1 {
+			t.scale = u32(moov, mdhd.start+20)
+		}
+		if elst := child(moov, child(moov, &trak, "edts"), "elst"); elst != nil && u32(moov, elst.start+4) > 0 {
+			if moov[elst.start] == 1 {
+				t.mediaTime = int64(binary.BigEndian.Uint64(moov[elst.start+16:]))
+			} else {
+				t.mediaTime = int64(int32(u32(moov, elst.start+12)))
+			}
+			// -1 is an empty edit, a delay before the media.
+			if t.mediaTime < 0 {
+				t.mediaTime = 0
+			}
+		}
+		if string(moov[hdlr.start+8:hdlr.start+12]) == "vide" {
+			stsd := child(moov, child(moov, child(moov, mdia, "minf"), "stbl"), "stsd")
+			if stsd == nil {
+				return true
+			}
+			entry := stsd.start + 8
+			sampleEntry := &box{start: entry + 86, end: entry + int(u32(moov, entry))}
+			if pasp := child(moov, sampleEntry, "pasp"); pasp != nil && u32(moov, pasp.start) != u32(moov, pasp.start+4) {
+				return true
+			}
+			t.video = true
+			t.width = int(binary.BigEndian.Uint16(moov[entry+32:]))
+			t.hgt = int(binary.BigEndian.Uint16(moov[entry+34:]))
+		}
+		tracks[id] = t
+		return true
+	})
+	p := &Probe{Start: math.Inf(1)}
+	boxes(moof, 8, len(moof), func(traf box) bool {
+		if traf.kind != "traf" {
+			return true
+		}
+		tfhd, tfdt, trun := child(moof, &traf, "tfhd"), child(moof, &traf, "tfdt"), child(moof, &traf, "trun")
+		if tfhd == nil || tfdt == nil {
+			return true
+		}
+		t, ok := tracks[u32(moof, tfhd.start+4)]
+		if !ok || t.scale == 0 {
+			return true
+		}
+		decode := int64(u32(moof, tfdt.start+4))
+		if moof[tfdt.start] == 1 {
+			decode = int64(binary.BigEndian.Uint64(moof[tfdt.start+4:]))
+		}
+		offset := int64(0)
+		if trun != nil && u32(moof, trun.start+4) > 0 {
+			flags := u32(moof, trun.start) & 0xffffff
+			at := trun.start + 8
+			for _, bit := range []uint32{0x1, 0x4, 0x100, 0x200, 0x400} {
+				if flags&bit != 0 {
+					at += 4
+				}
+			}
+			if flags&0x800 != 0 {
+				if moof[trun.start] == 1 {
+					offset = int64(int32(u32(moof, at)))
+				} else {
+					offset = int64(u32(moof, at))
+				}
+			}
+		}
+		p.Start = math.Min(p.Start, float64(decode+offset-t.mediaTime)/float64(t.scale))
+		if t.video && !p.HasVideo {
+			p.HasVideo, p.Width, p.Height = true, t.width, t.hgt
+		} else if !t.video {
+			p.HasAudio = true
+		}
+		return true
+	})
+	if math.IsInf(p.Start, 1) || (p.HasVideo && (p.Width == 0 || p.Height == 0)) {
+		return nil
+	}
+	return p
+}

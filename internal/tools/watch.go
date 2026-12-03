@@ -271,7 +271,7 @@ func realFrames(c *rustle.Call, record *rustle.Record, p *Plan, size [2]int, cro
 		if input.Size[0] > 0 && input.Size[1] > 0 {
 			picture = input.Size
 		}
-		src := &media.Input{Input: input.Input, Start: input.Start, Offset: input.Offset, Native: picture, FPS: record.FPS, Duration: record.Duration, Crop: crop}
+		src := &media.Input{Input: input.Input, Start: input.Start, Offset: input.Offset, Native: picture, FPS: record.FPS, Duration: record.Duration, Crop: crop, Window: true}
 		sampled, err := media.Sample(c.Ctx, src, times, size, options)
 		return frames(sampled), err
 	})
