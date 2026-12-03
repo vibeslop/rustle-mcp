@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -124,7 +125,8 @@ func TestUpdateInstallsTheLatestReleaseAfterCheckingIt(t *testing.T) {
 	if got := contents(t, exe); got != "new program" {
 		t.Errorf("binary is %q", got)
 	}
-	if info, _ := os.Stat(exe); info.Mode().Perm()&0o100 == 0 {
+	// Windows has no executable bit to check.
+	if info, _ := os.Stat(exe); runtime.GOOS != "windows" && info.Mode().Perm()&0o100 == 0 {
 		t.Errorf("binary mode %v", info.Mode())
 	}
 	if _, err := os.Stat(exe + ".new"); !os.IsNotExist(err) {
