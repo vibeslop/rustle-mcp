@@ -222,7 +222,7 @@ func TestTrackSelection(t *testing.T) {
 		tracks := []rustle.Caption{caption("en", "manual", "English", false), caption("es", "asr", "Spanish (auto-generated)", true)}
 		chosen, notes := SelectTrack(tracks, "", "es")
 		equal(t, []string{chosen.Language, chosen.Kind}, []string{"es", "asr"})
-		equal(t, notes, []string{"Human captions exist in: en. Pass language to read one."})
+		equal(t, notes, []string{`Human captions exist in: en. Pass language="en" to read them.`})
 		chosen, _ = SelectTrack(tracks, "en", "es")
 		equal(t, chosen.Kind, "manual")
 	})

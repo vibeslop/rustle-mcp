@@ -964,7 +964,11 @@ func available(tracks []rustle.Caption) string {
 //
 // Auto order: human captions in the original language, auto captions in the original
 // language, human captions (English first), English auto captions, the first track.
-// Auto-dubbed languages' auto captions therefore never beat the original.
+// Auto-dubbed languages' auto captions therefore never beat the original. A human track in
+// another language is a translation, so the original's auto captions come first: on
+// 2_z9c-6AOSc the Japanese auto captions are what the artist says, and the human English
+// track paraphrases it. The note names the human track's language, for an agent that
+// wants it.
 //
 // Tracks without a URL are skipped; with none left, the track is the zero Caption.
 func SelectTrack(all []rustle.Caption, language, original string) (rustle.Caption, []string) {
@@ -1045,7 +1049,7 @@ func SelectTrack(all []rustle.Caption, language, original string) (rustle.Captio
 		}
 	}
 	if chosen.Kind == "asr" && len(human) > 0 {
-		notes = append(notes, "Human captions exist in: "+available(human)+". Pass language to read one.")
+		notes = append(notes, fmt.Sprintf("Human captions exist in: %s. Pass language=%q to read them.", available(human), human[0].Language))
 	}
 	return chosen, notes
 }
