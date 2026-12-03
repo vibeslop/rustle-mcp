@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
-	"slices"
 	"strings"
 	"testing"
 	"unsafe"
@@ -284,47 +283,10 @@ func TestWatchVideo(t *testing.T) {
 		}
 	})
 
-	t.Run("listen adds the span's sound for clients that hear it; Codex images ask for original detail", func(t *testing.T) {
-		result, _ := watch(t, "codex", tools.WatchArgs{Source: fx.long, Frames: 4, Detail: "none", Listen: "audio"})
-		var kinds []string
-		for _, b := range result.Content {
-			kinds = append(kinds, b.Type)
-		}
-		if want := []string{"image", "audio"}; !reflect.DeepEqual(kinds, want) {
-			t.Fatalf("blocks %v, want %v", kinds, want)
-		}
-		if result.Content[1].MimeType != "audio/flac" {
-			t.Errorf("audio as %s", result.Content[1].MimeType)
-		}
-		sound, _ := result.Meta.Get("sound")
-		if span, _ := sound.(*rustle.Obj).Get("span"); !reflect.DeepEqual(span, []float64{0, 40}) {
-			t.Errorf("sound span %v", span)
-		}
-		if want := map[string]any{"codex/imageDetail": "original"}; !reflect.DeepEqual(result.Content[0].Meta, want) {
-			t.Errorf("image _meta %v", result.Content[0].Meta)
-		}
-		_, silent := watch(t, "claude-code", tools.WatchArgs{Source: inspection, Frames: 2, Detail: "none", Listen: "analysis"})
-		if !slices.Contains(silent.Notes.List(), "listen ignored: no audio track") {
-			t.Errorf("notes %q", silent.Notes.List())
-		}
-	})
-
-	t.Run("listening caps the span at a minute, and the frames and speech share it", func(t *testing.T) {
-		long := filepath.Join(fx.dir, "minutes.mp4")
-		ffmpeg(t, "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=10:duration=150", "-f", "lavfi", "-i", "sine=frequency=440:duration=150",
-			"-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", long)
-		result, c := watch(t, "claude-code", tools.WatchArgs{Source: long, Start: 30, Frames: 4, Detail: "none", Listen: "analysis"})
-		fields(t, result.Meta, map[string]string{"span": "[30,90]", "next_start_seconds": "90"})
-		for _, at := range times(t, result.Meta) {
-			if at < 30 || at >= 90 {
-				t.Errorf("a frame at %v, outside the span", at)
-			}
-		}
-		if kinds := []string{result.Content[0].Type, result.Content[len(result.Content)-1].MimeType}; !reflect.DeepEqual(kinds, []string{"image", "image/png"}) {
-			t.Errorf("blocks %v: want a sheet, then the spectrogram", kinds)
-		}
-		if !slices.ContainsFunc(c.Notes.List(), func(n string) bool { return strings.Contains(n, "at most 60 s") }) {
-			t.Errorf("notes %q", c.Notes.List())
+	t.Run("images ask Codex for original detail", func(t *testing.T) {
+		result, _ := watch(t, "codex", tools.WatchArgs{Source: fx.long, Frames: 4, Detail: "none"})
+		if want := map[string]any{"codex/imageDetail": "original"}; len(result.Content) == 0 || !reflect.DeepEqual(result.Content[0].Meta, want) {
+			t.Errorf("image _meta %v", result.Content)
 		}
 	})
 
@@ -453,17 +415,9 @@ func TestWatchVideo(t *testing.T) {
 		_, frameErr := tools.Default.Frame(fx.call(t, "claude-code"), tools.FrameArgs{Source: fx.beep, At: 1})
 		for _, err := range []error{watchErr, frameErr} {
 			failure, ok := rustle.AsError(err)
-			if !ok || failure.Code != "NO_VIDEO_TRACK" || !strings.Contains(failure.Recovery, "listen") {
+			if !ok || failure.Code != "NO_VIDEO_TRACK" || !strings.Contains(failure.Recovery, "frames=0") {
 				t.Errorf("error %#v", err)
 			}
-		}
-		// With its sound asked for, it is heard, and the missing frames are a note.
-		result, c := watch(t, "claude-code", tools.WatchArgs{Source: fx.beep, Frames: 12, Listen: "analysis"})
-		if len(result.Content) != 1 || result.Content[0].MimeType != "image/png" {
-			t.Errorf("content %+v", result.Content)
-		}
-		if !slices.Contains(c.Notes.List(), "audio only: no frames") {
-			t.Errorf("notes %q", c.Notes.List())
 		}
 	})
 }

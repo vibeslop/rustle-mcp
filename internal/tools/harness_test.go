@@ -8,7 +8,6 @@ import (
 	_ "image/jpeg"
 	_ "image/png"
 	"path/filepath"
-	"slices"
 	"testing"
 
 	"github.com/vibeslop/rustle-mcp/internal/rustle"
@@ -61,12 +60,6 @@ func TestEveryHarnessGetsTheSameResultsInsideEveryHarnessLimit(t *testing.T) {
 	needFFmpeg(t, settings)
 	inspection := testmedia.Inspection()
 	settings.MediaRoots = append(settings.MediaRoots, rustle.Real(filepath.Dir(inspection)))
-	dir := tempDir(t)
-	settings.MediaRoots = append(settings.MediaRoots, dir)
-	beep := filepath.Join(dir, "beep.wav")
-	if err := testmedia.WriteBeep(beep); err != nil {
-		t.Fatal(err)
-	}
 	t.Cleanup(rustle.FlushRecords)
 	calls := []struct {
 		tool string
@@ -76,8 +69,6 @@ func TestEveryHarnessGetsTheSameResultsInsideEveryHarnessLimit(t *testing.T) {
 		{"watch_video", map[string]any{"source": inspection, "start_seconds": 4.5, "fps": 4, "frames": 6, "crop": []float64{0.4, 0.3, 0.4, 0.5}}},
 		{"inspect_frame", map[string]any{"source": inspection, "at_seconds": 5.2}},
 		{"inspect_frame", map[string]any{"source": inspection, "at_seconds": 2, "detail": "full"}},
-		{"watch_video", map[string]any{"source": beep, "listen": true}},
-		{"watch_video", map[string]any{"source": beep, "listen": "audio"}},
 	}
 	var first [][]block
 	var firstTools json.RawMessage
@@ -95,22 +86,10 @@ func TestEveryHarnessGetsTheSameResultsInsideEveryHarnessLimit(t *testing.T) {
 				content := blocks(t, s, c.tool, c.args)
 				got = append(got, content)
 				for _, b := range content {
-					switch b.Type {
-					case "image":
+					if b.Type == "image" {
 						checkImage(t, b)
-					case "audio":
-						if b.MimeType != "audio/flac" {
-							t.Errorf("audio as %s", b.MimeType)
-						}
 					}
 				}
-			}
-			// listen=true is a picture of the sound, which every harness shows the model.
-			if kinds := types(got[4]); !slices.Equal(kinds, []string{"text", "image"}) {
-				t.Errorf("listen=true gave %v, want text and a spectrogram", kinds)
-			}
-			if kinds := types(got[5]); !slices.Equal(kinds, []string{"text", "audio"}) {
-				t.Errorf("listen=audio gave %v", kinds)
 			}
 			if first == nil {
 				first = got
@@ -125,14 +104,6 @@ func TestEveryHarnessGetsTheSameResultsInsideEveryHarnessLimit(t *testing.T) {
 			}
 		})
 	}
-}
-
-func types(content []block) []string {
-	var kinds []string
-	for _, b := range content {
-		kinds = append(kinds, b.Type)
-	}
-	return kinds
 }
 
 // checkImage holds an image to the strictest limits of the harnesses: Claude Code

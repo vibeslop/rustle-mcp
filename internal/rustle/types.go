@@ -6,9 +6,9 @@ import (
 	"fmt"
 )
 
-// Block is one piece of a tool result: text, an image or audio.
+// Block is one piece of a tool result: text or an image.
 type Block struct {
-	Type     string // text, image or audio
+	Type     string // text or image
 	Text     string
 	Data     string // base64
 	MimeType string

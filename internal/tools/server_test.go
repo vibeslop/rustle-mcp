@@ -259,7 +259,7 @@ func TestThreeReadOnlyToolsWithLeanSchemasAndNoOutputSchemas(t *testing.T) {
 	// Every client sends this with each request. Five tools took it to 2,885; folding
 	// read_transcript and listen_video into watch_video brought it to 2,454, and saying it
 	// watches a frame a second by default to 2,489. Naming detail's values and warning
-	// against guessed channel handles left it at 2,488.
+	// against guessed channel handles left it at 2,488, and dropping listen at 2,300.
 	// Raise it deliberately, not by drift.
 	if size > 2500 {
 		t.Errorf("tool surface grew to %d characters", size)
@@ -290,9 +290,7 @@ func TestLenientArguments(t *testing.T) {
 		{"watch_video", `{"source":"` + remoteSource + `","fps":0}`, "watch", `{"fps":0}`, "fps ignored: it must be positive"},
 		{"watch_video", `{"source":"` + remoteSource + `","start_seconds":-5}`, "watch", `{"start":0}`, "start_seconds -5 clamped to 0"},
 		{"watch_video", `{"source":"` + remoteSource + `","frames":0}`, "watch", `{"frames":0,"detail":"digest"}`, ""},
-		{"watch_video", `{"source":"` + remoteSource + `","listen":true}`, "watch", `{"listen":"analysis","detail":"full"}`, ""},
-		{"watch_video", `{"source":"` + remoteSource + `","listen":"audio"}`, "watch", `{"listen":"audio"}`, "some harnesses drop audio before the model. If you hear nothing, use listen=analysis"},
-		{"watch_video", `{"source":"` + remoteSource + `","listen":false}`, "watch", `{"listen":""}`, ""},
+		{"watch_video", `{"source":"` + remoteSource + `","listen":true}`, "watch", `{"detail":"full"}`, "ignored unknown arguments: listen"},
 		{"watch_video", `{"source":"` + remoteSource + `","query":"cats","fps":4}`, "watch", `{"fps":0,"query":"cats"}`, "fps ignored with query: the frames are where it is said"},
 		{"watch_video", `{"source":"` + remoteSource + `","frames":0,"detail":"none","query":"cats"}`, "watch", `{"query":"cats"}`, ""},
 		{"watch_video", `{"source":"` + remoteSource + `","crop":[0.5,0.5,1,1]}`, "watch", `{"crop":[0.5,0.5,0.5,0.5]}`, "crop clipped to the frame: [0.5, 0.5, 0.5, 0.5]"},
@@ -376,7 +374,6 @@ func TestMalformedInputIsOneInvalidArgumentsErrorWithARecovery(t *testing.T) {
 		{"inspect_frame", map[string]any{"source": remoteSource}},
 		{"inspect_frame", map[string]any{"source": remoteSource, "at_seconds": 1, "crop": []any{2, 2, 1, 1}}},
 		{"find_videos", map[string]any{}},
-		{"watch_video", map[string]any{"source": remoteSource, "listen": "midi"}},
 		{"watch_video", map[string]any{"source": remoteSource, "detail": "everything"}},
 		{"watch_video", map[string]any{"source": remoteSource, "frames": 0, "detail": "none"}},
 		{"watch_video", map[string]any{"source": remoteSource, "frames": "many"}},

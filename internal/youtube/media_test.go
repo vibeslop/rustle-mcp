@@ -288,7 +288,7 @@ func TestYouTubeWindows(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		flac, err := media.EncodeFLAC(c.Ctx, window.Input, 12, 20, c.Settings, window.Offset)
+		pcm, err := media.DecodePCM(c.Ctx, window.Input, 12, 20, c.Settings, media.PCMOptions{Rate: 16000, Mono: true, Offset: window.Offset})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -302,8 +302,8 @@ func TestYouTubeWindows(t *testing.T) {
 		if math.Abs(info.Start-window.Offset) >= 0.01 {
 			t.Errorf("file starts at %v, offset %v", info.Start, window.Offset)
 		}
-		if len(flac) <= 1000 {
-			t.Errorf("%d bytes of FLAC", len(flac))
+		if n := len(pcm.Channels[0]); n < 7*16000 {
+			t.Errorf("%d samples, want 8 s of them", n)
 		}
 	})
 

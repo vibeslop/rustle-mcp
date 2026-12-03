@@ -410,8 +410,8 @@ func reach(end *float64, duration float64) float64 {
 	return *end
 }
 
-// watch is what is shown, said and heard in one span: contact sheets, each followed by
-// what is said in its frames, then the sound. A part that fails while another delivers
+// watch is what is shown and said in one span: contact sheets, each followed by what is
+// said in its frames. A part that fails while another delivers
 // leaves a note; the call fails only when nothing can be shown.
 func watch(c *rustle.Call, args WatchArgs) (*rustle.Result, error) {
 	id, err := source.Identify(args.Source, c.Settings)
@@ -428,7 +428,7 @@ func watch(c *rustle.Call, args WatchArgs) (*rustle.Result, error) {
 		return speak(c, record, reading, func(track rustle.Caption) (string, error) { return youtube.CaptionText(c, record, track) })
 	}
 	// A reading alone needs no media, so it never starts ffprobe or ffmpeg.
-	if args.Frames == 0 && args.Listen == "" {
+	if args.Frames == 0 {
 		said, err := read(c, resolved, reading)
 		if err != nil {
 			return nil, err
@@ -446,20 +446,8 @@ func watch(c *rustle.Call, args WatchArgs) (*rustle.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	if args.Listen != "" && reach(args.End, record.Duration)-args.Start > ListenSeconds && args.Start+ListenSeconds < record.Duration {
-		end := args.Start + ListenSeconds
-		args.End = &end
-		c.Notes.Add("the span is at most 60 s with listen. Continue from next_start_seconds")
-	}
 	if args.Frames > 0 && !record.Video() {
 		c.Notes.Add("audio only: no frames")
-	}
-	if args.Listen != "" && !record.Audio() {
-		if args.Frames == 0 && !wantSpeech {
-			return nil, rustle.NoAudioTrack(record.Title)
-		}
-		c.Notes.Add("listen ignored: no audio track")
-		args.Listen = ""
 	}
 	// speech is the reading of [from, to) with no line spanning a break: the early one when
 	// it read that same span without breaks.
@@ -509,11 +497,6 @@ func watch(c *rustle.Call, args WatchArgs) (*rustle.Result, error) {
 		return beside(c, func(c *rustle.Call) (*rustle.Result, error) { return look(c, record, &plan, crop) })
 	}
 	pictures := show(*plan)
-	var sound <-chan outcome[*rustle.Result]
-	if args.Listen != "" {
-		hear := ListenArgs{Source: args.Source, Start: plan.Start, Seconds: plan.Covered - plan.Start, Output: args.Listen}
-		sound = beside(c, func(c *rustle.Call) (*rustle.Result, error) { return listen(c, hear) })
-	}
 	hint := ""
 	switch {
 	case showing && plan.FPS > 0 && args.End == nil:
@@ -521,7 +504,7 @@ func watch(c *rustle.Call, args WatchArgs) (*rustle.Result, error) {
 	case showing && plan.FPS == 0 && !plan.Exact:
 		hint = overlooking(plan)
 	}
-	var shown, heard outcome[*rustle.Result]
+	var shown outcome[*rustle.Result]
 	if pictures != nil {
 		shown = <-pictures
 	}
@@ -541,13 +524,9 @@ func watch(c *rustle.Call, args WatchArgs) (*rustle.Result, error) {
 			said = speech(plan.Start, plan.Covered, breaks(shown.value))
 		}
 	}
-	if sound != nil {
-		heard = <-sound
-	}
 	c.Notes.Add(shown.notes...)
 	c.Notes.Add(said.notes...)
-	c.Notes.Add(heard.notes...)
-	result, err := present(c, record, plan, args, shown, said, heard)
+	result, err := present(c, record, plan, args, shown, said)
 	if err == nil && hint != "" {
 		result.Meta.Set("hint", hint)
 	}
@@ -596,8 +575,8 @@ func inParts(start, length float64) string {
 
 // present lays out what the parts of a watch delivered, or fails with the first part's
 // error when none did.
-func present(c *rustle.Call, record *rustle.Record, plan *Plan, args WatchArgs, shown outcome[*rustle.Result], said outcome[*spoken], heard outcome[*rustle.Result]) (*rustle.Result, error) {
-	errs := []error{shown.err, said.err, heard.err}
+func present(c *rustle.Call, record *rustle.Record, plan *Plan, args WatchArgs, shown outcome[*rustle.Result], said outcome[*spoken]) (*rustle.Result, error) {
+	errs := []error{shown.err, said.err}
 	if args.Frames > 0 && !record.Video() {
 		errs[0] = rustle.NoVideoTrack(record.Title)
 	}
@@ -614,7 +593,7 @@ func present(c *rustle.Call, record *rustle.Record, plan *Plan, args WatchArgs, 
 			return nil, err
 		}
 	}
-	if shown.value == nil && said.value == nil && heard.value == nil {
+	if shown.value == nil && said.value == nil {
 		for _, err := range errs {
 			if err != nil {
 				return nil, err
@@ -631,9 +610,6 @@ func present(c *rustle.Call, record *rustle.Record, plan *Plan, args WatchArgs, 
 			note += " transcribe=true transcribes it."
 		}
 		c.Notes.Add(note)
-	}
-	if failure, ok := rustle.AsError(heard.err); ok {
-		c.Notes.Add("no sound: " + failure.Message)
 	}
 
 	meta := rustle.NewObj()
@@ -672,12 +648,6 @@ func present(c *rustle.Call, record *rustle.Record, plan *Plan, args WatchArgs, 
 		}
 	case said.value != nil:
 		content = append(content, rustle.TextBlock(said.value.text()))
-	}
-	if heard.value != nil {
-		sound := heard.value.Meta.Clone()
-		sound.Delete("next_start_seconds")
-		meta.Set("sound", sound)
-		content = append(content, heard.value.Content...)
 	}
 	return &rustle.Result{Meta: meta, Content: content}, nil
 }

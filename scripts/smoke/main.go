@@ -47,8 +47,9 @@ var checks = []check{
 	{"inspect_frame", map[string]any{"source": video, "at_seconds": 5, "crop": []float64{0.25, 0.25, 0.5, 0.5}}, func(text string, images int) bool {
 		return images == 1 && strings.Contains(text, `"at"`)
 	}},
-	{"watch_video", map[string]any{"source": video, "end_seconds": 5, "frames": 0, "listen": "analysis"}, func(text string, images int) bool {
-		return images == 1 && strings.Contains(text, "rms_dbfs")
+	// Speech alone, with no media fetched.
+	{"watch_video", map[string]any{"source": video, "end_seconds": 5, "frames": 0}, func(text string, images int) bool {
+		return images == 0 && regexp.MustCompile(`(?i)elephants`).MatchString(text)
 	}},
 	// Results depend on the address asking; through a VPN the video can rank below fifth.
 	{"find_videos", map[string]any{"query": "me at the zoo jawed", "limit": 10}, func(text string, _ int) bool { return strings.Contains(text, video) }},

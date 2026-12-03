@@ -1,4 +1,4 @@
-// Package testmedia generates the media tests listen to and look at, so the repository
+// Package testmedia generates the media tests decode, so the repository
 // keeps no recordings.
 package testmedia
 
@@ -12,7 +12,7 @@ import (
 	"github.com/vibeslop/rustle-mcp/internal/rustle"
 )
 
-// WriteBeep writes the beep the audio tests listen to, written when they run rather than
+// WriteBeep writes the beep the audio-only tests use, written when they run rather than
 // kept as a 1.1 MB file: 6 s of 48 kHz 16-bit stereo, silent on the left, a 1 kHz tone at
 // half scale on the right from 3 s to 3.25 s, faded in and out over 5 ms so its edges
 // don't click.

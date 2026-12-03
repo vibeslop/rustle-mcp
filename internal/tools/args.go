@@ -19,7 +19,7 @@ type FindArgs struct {
 	Limit   int    `json:"limit"`
 }
 
-// WatchArgs ask for what is shown, said and heard in a span.
+// WatchArgs ask for what is shown and said in a span.
 type WatchArgs struct {
 	Source string   `json:"source"`
 	Start  float64  `json:"start"`
@@ -37,11 +37,9 @@ type WatchArgs struct {
 	// Language "auto" picks the spoken language.
 	Language   string `json:"language"`
 	Transcribe bool   `json:"transcribe"`
-	// Listen is "audio", "analysis", or "" for no sound.
-	Listen string `json:"listen"`
 }
 
-// TranscriptArgs and ListenArgs are the speech and sound parts of a watch.
+// TranscriptArgs are the speech part of a watch.
 
 type TranscriptArgs struct {
 	Source     string   `json:"source"`
@@ -65,22 +63,10 @@ type FrameArgs struct {
 	Detail string `json:"detail"`
 }
 
-type ListenArgs struct {
-	Source  string  `json:"source"`
-	Start   float64 `json:"start"`
-	Seconds float64 `json:"seconds"`
-	// Output is "audio" or "analysis".
-	Output string `json:"output"`
-}
-
 // MaxFrames is the most frames one call takes: two minutes at a frame a second, ten
 // sheets. The Claude API refuses a conversation of more than 100 images, so a call can't
 // be much larger, and a video longer than ten minutes is better watched in parts.
 const MaxFrames = 120
-
-// ListenSeconds is the most sound one result carries: a minute of FLAC fills most of an
-// audio block (AudioBlockBytes).
-const ListenSeconds = 60
 
 // Args reads a call's raw arguments leniently. Agents echo values from earlier output,
 // send null for optional arguments and overshoot ranges, and a rejected call costs a whole

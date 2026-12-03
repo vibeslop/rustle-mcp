@@ -11,7 +11,7 @@ import (
 	"github.com/vibeslop/rustle-mcp/internal/rustle"
 )
 
-// Which of YouTube's adaptive formats frames and sound are read from. The VISIONOS
+// Which of YouTube's adaptive formats frames and speech are read from. The VISIONOS
 // client's URLs serve any byte range without a PO token or the player script (measured
 // October 2026; also yt-dlp's default without a JavaScript runtime). ANDROID_VR URLs, and
 // VISIONOS URLs issued to some visitor ids, are refused past the first minute of media;

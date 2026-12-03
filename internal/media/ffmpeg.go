@@ -1,7 +1,7 @@
-// Package media decodes frames and sound with ffmpeg and lays frames out as contact sheets.
+// Package media decodes frames and speech audio with ffmpeg and lays frames out as contact sheets.
 //
 // ffmpeg does all decoding. Every Homebrew, apt and winget build includes the decoders,
-// the scaler and the PNG, MJPEG and FLAC encoders used here, and a system binary costs
+// the scaler and the PNG and MJPEG encoders used here, and a system binary costs
 // this package nothing to install. Each operation runs in its own short-lived process
 // (or one started ahead of it, see proc's warm.go), which the caller's deadline or
 // cancellation kills outright.
@@ -64,7 +64,7 @@ func ToolsFor(s *rustle.Settings) (Tools, error) {
 		}
 	}
 	if located.tools == nil {
-		return Tools{}, rustle.Fail("Frames and sound need ffmpeg, which is not installed.", "FFMPEG_MISSING",
+		return Tools{}, rustle.Fail("Frames and transcription need ffmpeg, which is not installed.", "FFMPEG_MISSING",
 			"Ask the user to install ffmpeg (macOS: brew install ffmpeg, Debian/Ubuntu: sudo apt install ffmpeg, Windows: winget install ffmpeg) and restart the MCP server, or set RUSTLE_FFMPEG to its path. watch_video reads speech without it (frames=0), and find_videos works.")
 	}
 	return *located.tools, nil
@@ -476,7 +476,7 @@ func DecodePCM(ctx context.Context, input string, start, end float64, s *rustle.
 		return nil, err
 	}
 	// A WAV header ahead of the samples carries the rate and channel count, which saves
-	// an ffprobe process (about a third of a short listen call).
+	// an ffprobe process.
 	args := []string{"-hide_banner", "-nostdin", "-loglevel", "error", "-ss", rustle.Fixed(math.Max(0, start-o.Offset), 4)}
 	args = append(args, InputArgs(input)...)
 	args = append(args, "-t", rustle.Fixed(math.Max(0.001, end-start), 4), "-map", "0:a:0", "-vn")
@@ -548,29 +548,6 @@ func wavHeader(wav []byte) (rate, channels, data int, ok bool) {
 		at += 8 + size + size&1
 	}
 	return 0, 0, 0, false
-}
-
-// EncodeFLAC is lossless FLAC of [start, end), straight from the source's first audio
-// track at its own rate.
-func EncodeFLAC(ctx context.Context, input string, start, end float64, s *rustle.Settings, offset float64) ([]byte, error) {
-	tools, err := ToolsFor(s)
-	if err != nil {
-		return nil, err
-	}
-	args := []string{"-hide_banner", "-nostdin", "-loglevel", "error", "-ss", rustle.Fixed(math.Max(0, start-offset), 4)}
-	args = append(args, InputArgs(input)...)
-	args = append(args, "-t", rustle.Fixed(math.Max(0.001, end-start), 4),
-		"-map", "0:a:0", "-vn", "-c:a", "flac", "-sample_fmt", "s32", "-bits_per_raw_sample", "24", "-f", "flac", "pipe:1")
-	result, err := proc.Use(Decoders(s), ctx, func() (proc.Result, error) {
-		return proc.Run(ctx, tools.FFmpeg, args, proc.Options{Timeout: s.Timeout, MaxBytes: 64 << 20})
-	})
-	if err != nil {
-		return nil, err
-	}
-	if result.Code != 0 || len(result.Stdout) == 0 {
-		return nil, decodeFailure(result.Stderr)
-	}
-	return result.Stdout, nil
 }
 
 // EncodeJPEGWithFFmpeg is a JPEG of an RGB buffer without chroma subsampling, so labels and

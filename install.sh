@@ -55,6 +55,6 @@ mv -f "$dir/rustle-mcp.new" "$dir/rustle-mcp"
 printf 'Installed rustle-mcp %s to %s\n' "$("$dir/rustle-mcp" --version)" "$dir/rustle-mcp"
 
 if ! command -v ffmpeg >/dev/null 2>&1 && [ ! -x /opt/homebrew/bin/ffmpeg ] && [ ! -x /usr/local/bin/ffmpeg ]; then
-  echo "Frames and sound need ffmpeg (brew install ffmpeg, or sudo apt install ffmpeg); transcripts and search work without it."
+  echo "Frames need ffmpeg (brew install ffmpeg, or sudo apt install ffmpeg); transcripts and search work without it."
 fi
 "$dir/rustle-mcp" setup "$@"

@@ -30,6 +30,4 @@ Any host that runs containers, such as Railway or Render, can build the reposito
 
 Local files are off unless `RUSTLE_MEDIA_ROOTS` names folders on the server.
 
-Vercel caps a response at 4.5 MB. A minute of sound is often larger, so `listen="audio"` can fail there. `listen=true` sends a picture of the sound instead, which fits.
-
 A hosted Rustle contacts what a local one does: the videos your agent asks for and YouTube's visitor id. It also contacts Cloudflare, where it registers a free WARP device each time it starts. Like a local one, it has no telemetry and calls no AI service: what it decodes goes only to the agent that asked, whose own model does the watching.

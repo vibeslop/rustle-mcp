@@ -117,8 +117,8 @@ func authorized(r *http.Request, token string) bool {
 	return token != "" && (same(path.Base(r.URL.Path)) || strings.EqualFold(scheme, "Bearer") && same(strings.TrimSpace(bearer)))
 }
 
-// NewSession is a session id for the named client: random, then the name. The name only
-// picks how images and audio are sent, so a client that forges it harms only itself.
+// NewSession is a session id for the named client: random, then the name. Every client
+// gets the same results, so a client that forges its name changes nothing.
 func NewSession(client string) string {
 	var id [12]byte
 	_, _ = rand.Read(id[:])

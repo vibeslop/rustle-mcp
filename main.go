@@ -1,5 +1,5 @@
-// Rustle is an MCP server that lets agents read videos: transcripts, frames and sound
-// from YouTube, web pages, media URLs and local files. It runs over stdio next to the
+// Rustle is an MCP server that lets agents read videos: transcripts and frames from
+// YouTube, web pages, media URLs and local files. It runs over stdio next to the
 // agent, or over HTTP when hosted.
 package main
 
