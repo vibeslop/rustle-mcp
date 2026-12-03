@@ -33,6 +33,8 @@ Anywhere else, with Go installed:
 go run github.com/vibeslop/rustle-mcp/v2@latest setup
 ```
 
+To update, run `rustle-mcp update`. It checks the download against the release's checksums, and [CHANGELOG.md](CHANGELOG.md) says what changed. Rustle never updates on its own.
+
 ## Documentation
 
 - [Hosting](docs/hosting.md)

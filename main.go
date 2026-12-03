@@ -59,6 +59,8 @@ const help = `rustle-mcp %s: MCP server that lets AI agents read videos.
       --scope user|project|local   Claude Code scope (default user)
       --media-roots DIR ...        folders local files may come from (default: home, temp, cwd)
       --print                      print what to run or paste instead of doing it
+  rustle-mcp update [version]    replace this binary with the latest release, or the version
+                                 given, checked against the release's checksums
 `
 
 func main() {
@@ -71,6 +73,9 @@ func main() {
 	}
 	if len(args) > 0 && args[0] == "deploy" {
 		os.Exit(deploy(args[1:]))
+	}
+	if len(args) > 0 && args[0] == "update" {
+		os.Exit(update(args[1:]))
 	}
 	if slices.Contains(args, "--version") {
 		fmt.Println(versionString())
