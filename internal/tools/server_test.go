@@ -279,7 +279,7 @@ func TestLenientArguments(t *testing.T) {
 	cases := []struct {
 		tool, args, op, want, note string
 	}{
-		{"find_videos", `{"query":"cats","limit":100}`, "find", `{"limit":25}`, "limit 100 clamped to 25"},
+		{"find_videos", `{"query":"cats","limit":500}`, "find", `{"limit":100}`, "limit 500 clamped to 100"},
 		{"find_videos", `{"query":"cats","limit":0}`, "find", `{"limit":1}`, "limit 0 clamped to 1"},
 		{"find_videos", `{"url":"https://example.com/videos","query":"cats"}`, "find", `{"url":"https://example.com/videos","query":""}`, "query and channel ignored with url"},
 		{"find_videos", `{"query":"cats","limit":2.4}`, "find", `{"limit":2}`, "limit 2.4 rounded to 2"},

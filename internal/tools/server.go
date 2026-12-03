@@ -238,7 +238,7 @@ func (s *Server) Tools() []mcp.Tool {
 	return []mcp.Tool{
 		tool(s, "find_videos", "Search YouTube, list a channel, or list the videos on a page or local folder.",
 			object(nil, "query", str("Search terms"), "channel", str("Channel URL, ID or @handle"), "url", str("Page or folder to list"),
-				"limit", integer("1-25, default 10")),
+				"limit", integer("1-100, default 10")),
 			func(a *Args) (FindArgs, error) {
 				query, err := a.String("query", "")
 				if err != nil {
@@ -261,7 +261,7 @@ func (s *Server) Tools() []mcp.Tool {
 				if query == "" && channel == "" && url == "" {
 					return FindArgs{}, rustle.Invalid("Pass query to search YouTube, channel to list a channel, or url to list the videos on a page or folder.")
 				}
-				limit, err := a.whole("limit", 10, 1, 25)
+				limit, err := a.whole("limit", 10, 1, 100)
 				return FindArgs{Query: query, Channel: channel, URL: url, Limit: limit}, err
 			}, s.ops.Find, true, func(a FindArgs) string { return a.URL }),
 

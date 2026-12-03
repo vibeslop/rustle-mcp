@@ -276,6 +276,11 @@ func find(c *rustle.Call, raw FindArgs) (*rustle.Result, error) {
 			scope = "channel search"
 		}
 		meta = rustle.NewObj().Set("scope", scope).Set("source", listing)
+		if len(rows) == 0 || args.Query == "" && len(rows) < args.Limit {
+			if hint := youtube.SameName(c, args.Channel); hint != "" {
+				meta.Set("hint", hint)
+			}
+		}
 	case args.Query != "":
 		found, err := youtube.Search(c, args.Query, args.Limit)
 		if err != nil {
@@ -293,7 +298,7 @@ func find(c *rustle.Call, raw FindArgs) (*rustle.Result, error) {
 	// long one to a subagent pays: comparing three or four talks of 30-70 minutes, Sonnet
 	// ended with 36% less in its context and spent 14% less. For videos of 1-4 minutes it
 	// saved nothing, cost 27% more and took twice as long, so short lists get no hint.
-	if args.URL == "" && long(rows) >= 3 {
+	if _, named := meta.Get("hint"); !named && args.URL == "" && long(rows) >= 3 {
 		meta.Set("hint", choosing)
 	}
 	return &rustle.Result{Meta: meta, Content: []rustle.Block{rustle.TextBlock(text)}}, nil

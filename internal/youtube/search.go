@@ -1,8 +1,10 @@
 package youtube
 
 import (
+	"fmt"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 
@@ -14,9 +16,10 @@ var videoID = regexp.MustCompile(`^[A-Za-z0-9_-]{11}$`)
 
 // Protobuf filters: search results of type video; a channel's Videos and Search tabs.
 const (
-	videosOnly = "EgIQAQ=="
-	videosTab  = "EgZ2aWRlb3PyBgQKAjoA"
-	searchTab  = "EgZzZWFyY2jyBgQKAloA"
+	videosOnly   = "EgIQAQ=="
+	channelsOnly = "EgIQAg=="
+	videosTab    = "EgZ2aWRlb3PyBgQKAjoA"
+	searchTab    = "EgZzZWFyY2jyBgQKAloA"
 )
 
 func text(value any) string { return rustle.Cut(TextOf(value), 300) }
@@ -100,7 +103,11 @@ func Results(data any, limit int) ([]rustle.VideoRow, error) {
 		return nil, rustle.Fail("YouTube did not return public video results.", "UPSTREAM_UNAVAILABLE",
 			"Wait a minute and retry; consent pages or rate limits can block free browsing from this connection.").Retry(0)
 	}
-	pageChannel := text(jsonv.Get(data, "metadata", "channelMetadataRenderer", "title"))
+	return rowsOf(data, limit, text(jsonv.Get(data, "metadata", "channelMetadataRenderer", "title"))), nil
+}
+
+// rowsOf is the videos in a response; pageChannel stands in for a row's missing channel.
+func rowsOf(data any, limit int, pageChannel string) []rustle.VideoRow {
 	rows := []rustle.VideoRow{}
 	seen := map[string]bool{}
 	jsonv.Walk(data, func(node *jsonv.Object) bool {
@@ -140,17 +147,84 @@ func Results(data any, limit int) ([]rustle.VideoRow, error) {
 		rows = append(rows, row)
 		return len(rows) < limit
 	})
+	return rows
+}
+
+// maxPages bounds a listing at 100 videos: YouTube sends about 20 search results or 30
+// uploads a page.
+const maxPages = 8
+
+// paged is the first limit videos of a search or browse, following YouTube's continuation
+// tokens past the first page.
+func paged(c *rustle.Call, endpoint string, body map[string]any, limit int) ([]rustle.VideoRow, error) {
+	data, _, err := innertube(c.Ctx, endpoint, body, innertubeOptions{client: "WEB"})
+	if err != nil {
+		return nil, err
+	}
+	rows, err := Results(data, limit)
+	if err != nil {
+		return nil, err
+	}
+	channel := text(jsonv.Get(data, "metadata", "channelMetadataRenderer", "title"))
+	for page := 1; len(rows) < limit && page < maxPages; page++ {
+		// The first token continues the list; a channel page has others for its other sections.
+		token := ""
+		jsonv.Walk(data, func(node *jsonv.Object) bool {
+			token, _ = jsonv.Get(node, "continuationItemRenderer", "continuationEndpoint", "continuationCommand", "token").(string)
+			return token == ""
+		})
+		if token == "" {
+			break
+		}
+		// A later page that fails leaves the pages already read.
+		if data, _, err = innertube(c.Ctx, endpoint, map[string]any{"continuation": token}, innertubeOptions{client: "WEB"}); err != nil {
+			break
+		}
+		before := len(rows)
+		for _, row := range rowsOf(data, limit, channel) {
+			if len(rows) < limit && !slices.ContainsFunc(rows, func(r rustle.VideoRow) bool { return r.URL == row.URL }) {
+				rows = append(rows, row)
+			}
+		}
+		if len(rows) == before {
+			break
+		}
+	}
 	return rows, nil
 }
 
 // Search uses InnerTube search, which answers in ~0.37 s against ~0.48 s for the results
-// page, in under a third of the bytes.
+// page, in under a third of the bytes. The videos-only filter keeps channels and playlists
+// out, but also stops YouTube loosening a long query: "Malewicz: why delight matters in UX
+// (2024)" found no videos with it and 8 without. A short list is topped up from the
+// unfiltered search.
 func Search(c *rustle.Call, query string, limit int) ([]rustle.VideoRow, error) {
-	data, _, err := innertube(c.Ctx, "search", map[string]any{"query": query, "params": videosOnly}, innertubeOptions{client: "WEB"})
-	if err != nil {
-		return nil, err
+	rows, err := paged(c, "search", map[string]any{"query": query, "params": videosOnly}, limit)
+	if err != nil || len(rows) >= limit {
+		return rows, err
 	}
-	return Results(data, limit)
+	loose, _, err := innertube(c.Ctx, "search", map[string]any{"query": query}, innertubeOptions{client: "WEB"})
+	if err != nil {
+		return rows, nil
+	}
+	more, err := Results(loose, limit)
+	if err != nil {
+		return rows, nil
+	}
+	strict := len(rows)
+	for _, row := range more {
+		if len(rows) < limit && !slices.ContainsFunc(rows[:strict], func(r rustle.VideoRow) bool { return r.URL == row.URL }) {
+			rows = append(rows, row)
+		}
+	}
+	if added := len(rows) - strict; added > 0 && strict > 0 {
+		closely := "the first matches"
+		if strict > 1 {
+			closely = fmt.Sprintf("the first %d match", strict)
+		}
+		c.Notes.Add(closely + " the query closely; the rest loosely")
+	}
+	return rows, nil
 }
 
 func notChannel() *rustle.Error {
@@ -274,10 +348,86 @@ func ChannelVideos(c *rustle.Call, channel, query string, limit int) (source str
 	if searching {
 		body = map[string]any{"browseId": id, "params": searchTab, "query": query}
 	}
-	data, _, err := innertube(c.Ctx, "browse", body, innertubeOptions{client: "WEB"})
-	if err != nil {
-		return "", nil, err
-	}
-	rows, err = Results(data, limit)
+	rows, err = paged(c, "browse", body, limit)
 	return source, rows, err
+}
+
+// SameName is a hint naming other channels called what a handle names, for a listing with
+// few or no videos: agents guess handles from a creator's name, and a guess can name
+// someone else. "@Malewicz" is a channel of 11 subscribers and 3 old uploads, and agents
+// searching it for a designer's videos found nothing; the designer is @MalewiczHype. ""
+// when a channel ID was passed, nothing else shares the name, or the search fails.
+func SameName(c *rustle.Call, channel string) string {
+	path, err := ChannelPath(channel)
+	if err != nil || strings.HasPrefix(path, "channel/") {
+		return ""
+	}
+	id, err := browseID(c, path)
+	if err != nil {
+		return ""
+	}
+	name := path[strings.IndexAny(path, "@/")+1:]
+	data, _, err := innertube(c.Ctx, "search", map[string]any{"query": name, "params": channelsOnly}, innertubeOptions{client: "WEB"})
+	if err != nil {
+		return ""
+	}
+	type found struct {
+		handle, about string
+		subscribers   float64
+	}
+	describe := func(card *jsonv.Object) found {
+		f := found{handle: strings.TrimPrefix(jsonv.String(jsonv.Get(card, "navigationEndpoint", "browseEndpoint", "canonicalBaseUrl")), "/"), about: text(card.Get("title"))}
+		// YouTube puts the handle where the subscriber count was, and the count where the video count was.
+		for _, key := range []string{"videoCountText", "subscriberCountText"} {
+			if count := text(card.Get(key)); strings.Contains(count, "subscriber") {
+				f.about += ", " + count
+				f.subscribers = subscribers(count)
+				break
+			}
+		}
+		return f
+	}
+	var this *found
+	var others []found
+	jsonv.Walk(data, func(node *jsonv.Object) bool {
+		if card := jsonv.Obj(node.Get("channelRenderer")); card != nil {
+			if f := describe(card); jsonv.String(card.Get("channelId")) == id {
+				this = &f
+			} else if f.handle != "" {
+				others = append(others, f)
+			}
+		}
+		return true
+	})
+	// Only a bigger channel is likely the one meant; a big channel with no match for a
+	// query is just that.
+	var named []string
+	for _, f := range others {
+		if len(named) < 2 && (this == nil || f.subscribers > this.subscribers) {
+			named = append(named, f.handle+" ("+f.about+")")
+		}
+	}
+	if len(named) == 0 {
+		return ""
+	}
+	about := ""
+	if this != nil {
+		about = " (" + this.about + ")"
+	}
+	return path + about + " may not be the channel you meant. Bigger ones by that name: " + strings.Join(named, ", ") + "."
+}
+
+var subscriberCount = regexp.MustCompile(`([\d.,]+)\s*([KMB]?)`)
+
+// subscribers reads "195K subscribers" as 195000; 0 when there is no number.
+func subscribers(count string) float64 {
+	m := subscriberCount.FindStringSubmatch(count)
+	if m == nil {
+		return 0
+	}
+	n := rustle.Number(strings.ReplaceAll(m[1], ",", ""))
+	if !rustle.Finite(n) {
+		return 0
+	}
+	return n * map[string]float64{"": 1, "K": 1e3, "M": 1e6, "B": 1e9}[m[2]]
 }

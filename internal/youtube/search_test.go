@@ -179,4 +179,84 @@ func TestSearch(t *testing.T) {
 		_, _, err = ChannelVideos(c, "@nobody-here", "", 5)
 		expectCode(t, err, "SOURCE_NOT_FOUND")
 	})
+	t.Run("a short filtered search is topped up from the unfiltered one, with a note", func(t *testing.T) {
+		c := newCall(t)
+		loose := M{"contents": A{M{"videoRenderer": M{"videoId": "Kl9mNo2pQr4", "title": M{"simpleText": "again"}}},
+			M{"videoRenderer": M{"videoId": "Zz9mNo2pQr4", "title": M{"simpleText": "Looser"}, "ownerText": M{"simpleText": "Other"}}}}}
+		serve(t, func(r request) any {
+			if dig(r.Body, "params") == nil {
+				return loose
+			}
+			return searchResults
+		})
+		rows, err := Search(c, "a long and very specific query", 5)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var titles []string
+		for _, r := range rows {
+			titles = append(titles, r.Title)
+		}
+		equal(t, titles, []string{"Sourdough Is Easier Than I Expected", "What's new in home baking | Early look", "Looser"}, "titles")
+		equal(t, c.Notes.List(), []string{"the first 2 match the query closely; the rest loosely"}, "notes")
+	})
+
+	t.Run("a listing follows the first continuation token to its limit, keeping the page's channel", func(t *testing.T) {
+		c := newCall(t)
+		card := func(id string) M {
+			return M{"lockupViewModel": M{"contentType": "LOCKUP_CONTENT_TYPE_VIDEO", "contentId": id,
+				"metadata": M{"lockupMetadataViewModel": M{"title": M{"content": "Video " + id}}}}}
+		}
+		next := func(token string) M {
+			return M{"continuationItemRenderer": M{"continuationEndpoint": M{"continuationCommand": M{"token": token}}}}
+		}
+		first := M{"metadata": M{"channelMetadataRenderer": M{"title": "BreadLab"}},
+			"contents": A{card("Aa000000001"), card("Aa000000002"), next("grid")}, "footer": next("another section")}
+		s := serve(t, func(r request) any {
+			switch dig(r.Body, "continuation") {
+			case "grid":
+				return M{"onResponseReceivedActions": A{M{"appendContinuationItemsAction": M{"continuationItems": A{card("Aa000000002"), card("Aa000000003"), next("more")}}}}}
+			case "more":
+				return M{"onResponseReceivedActions": A{M{"appendContinuationItemsAction": M{"continuationItems": A{card("Aa000000004"), card("Aa000000005")}}}}}
+			case nil:
+				return first
+			}
+			t.Errorf("continued from %v", dig(r.Body, "continuation"))
+			return M{}
+		})
+		_, rows, err := ChannelVideos(c, "UCVhQ2NnY5Rskt6UjCUkJ_DA", "", 4)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var listed []string
+		for _, r := range rows {
+			listed = append(listed, r.Channel+" "+r.Title)
+		}
+		equal(t, listed, []string{"BreadLab Video Aa000000001", "BreadLab Video Aa000000002", "BreadLab Video Aa000000003", "BreadLab Video Aa000000004"}, "rows")
+		equal(t, len(s.Calls()), 3, "requests")
+	})
+
+	t.Run("a handle that names a small channel is told the bigger ones by that name", func(t *testing.T) {
+		c := newCall(t)
+		channel := func(id, handle, name, subscribers string) M {
+			return M{"channelRenderer": M{"channelId": id, "title": M{"simpleText": name},
+				"navigationEndpoint":  M{"browseEndpoint": M{"canonicalBaseUrl": "/" + handle}},
+				"subscriberCountText": M{"simpleText": handle}, "videoCountText": M{"simpleText": subscribers}}}
+		}
+		results := A{channel("UCbig", "@BreadLabHQ", "BreadLab", "195K subscribers"), channel("UCsmall", "@BreadLab", "BreadLab", "11 subscribers"),
+			channel("UCtiny", "@breadlab2", "Bread Lab", "3 subscribers")}
+		s := serve(t, func(r request) any {
+			if strings.Contains(r.URL, "resolve_url") {
+				return M{"endpoint": M{"browseEndpoint": M{"browseId": "UCsmall"}}}
+			}
+			return M{"contents": results}
+		})
+		equal(t, SameName(c, "@BreadLab"), "@BreadLab (BreadLab, 11 subscribers) may not be the channel you meant. Bigger ones by that name: @BreadLabHQ (BreadLab, 195K subscribers).", "hint")
+		if params := dig(s.Calls()[len(s.Calls())-1].Body, "params"); params != "EgIQAg==" {
+			t.Errorf("searched with %v", params)
+		}
+		results = results[1:]
+		equal(t, SameName(c, "@BreadLab"), "", "the biggest channel's hint")
+		equal(t, SameName(c, "UCVhQ2NnY5Rskt6UjCUkJ_DA"), "", "a channel id's hint")
+	})
 }
