@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 )
 
 // Which of YouTube's adaptive formats frames and speech are read from. The VISIONOS

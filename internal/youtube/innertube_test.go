@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 
-	"github.com/vibeslop/rustle-mcp/internal/fetch"
+	"github.com/vibeslop/rustle-mcp/v2/internal/fetch"
 )
 
 func byteSpan(start, end string) M { return M{"start": start, "end": end} }

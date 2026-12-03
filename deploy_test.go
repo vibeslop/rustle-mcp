@@ -9,13 +9,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 )
 
 func TestPinned(t *testing.T) {
-	got := pinned(vercelDockerfile, "1.2.3")
+	got := pinned(vercelDockerfile, "2.0.0")
 	// No line ending in the checks: Windows checkouts end the embedded file's lines in CRLF.
-	if bytes.Contains(got, []byte("ARG VERSION=latest")) || !bytes.Contains(got, []byte("ARG VERSION=v1.2.3")) || !bytes.Contains(got, []byte("rustle-mcp@$VERSION;")) {
+	if bytes.Contains(got, []byte("ARG VERSION=latest")) || !bytes.Contains(got, []byte("ARG VERSION=v2.0.0")) || !bytes.Contains(got, []byte("rustle-mcp/v2@$VERSION;")) {
 		t.Errorf("release not pinned:\n%s", got)
 	}
 	for _, version := range []string{"dev", "1.2.3-0.20261020214600-4ad0bf9c1a2b"} {

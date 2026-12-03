@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vibeslop/rustle-mcp/internal/media"
-	"github.com/vibeslop/rustle-mcp/internal/proc"
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/media"
+	"github.com/vibeslop/rustle-mcp/v2/internal/proc"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 )
 
 // End to end against a stubbed YouTube: a synthetic DASH MP4 (H.264, 2 s fragments) and

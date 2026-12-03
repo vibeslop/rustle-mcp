@@ -14,9 +14,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/vibeslop/rustle-mcp/internal/mcp"
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
-	"github.com/vibeslop/rustle-mcp/internal/youtube"
+	"github.com/vibeslop/rustle-mcp/v2/internal/mcp"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/youtube"
 )
 
 const Instructions = `Rustle watches videos: YouTube, web pages, media URLs and local files. Pass the link, path or YouTube id as source. Repeat calls are cached.

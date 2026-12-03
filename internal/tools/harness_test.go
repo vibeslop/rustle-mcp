@@ -10,8 +10,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
-	"github.com/vibeslop/rustle-mcp/internal/testmedia"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/testmedia"
 )
 
 // harnesses are the names clients give in initialize. Rustle answers every name the same

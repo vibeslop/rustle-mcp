@@ -4,9 +4,9 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/vibeslop/rustle-mcp/internal/media"
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
-	"github.com/vibeslop/rustle-mcp/internal/youtube"
+	"github.com/vibeslop/rustle-mcp/v2/internal/media"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/youtube"
 )
 
 var resolving rustle.Flight[*rustle.Record]

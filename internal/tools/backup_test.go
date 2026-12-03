@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vibeslop/rustle-mcp/internal/mcp"
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/mcp"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 )
 
 // A call YouTube refuses goes to the backup, which answers it for the same client, marked

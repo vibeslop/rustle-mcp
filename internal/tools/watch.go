@@ -8,11 +8,11 @@ import (
 	"math"
 	"sync"
 
-	"github.com/vibeslop/rustle-mcp/internal/mcp"
-	"github.com/vibeslop/rustle-mcp/internal/media"
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
-	"github.com/vibeslop/rustle-mcp/internal/source"
-	"github.com/vibeslop/rustle-mcp/internal/youtube"
+	"github.com/vibeslop/rustle-mcp/v2/internal/mcp"
+	"github.com/vibeslop/rustle-mcp/v2/internal/media"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/source"
+	"github.com/vibeslop/rustle-mcp/v2/internal/youtube"
 )
 
 // windowSeconds: YouTube times this close share one downloaded media window.

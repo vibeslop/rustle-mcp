@@ -14,9 +14,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/vibeslop/rustle-mcp/internal/fetch"
-	"github.com/vibeslop/rustle-mcp/internal/jsonv"
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/fetch"
+	"github.com/vibeslop/rustle-mcp/v2/internal/jsonv"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 )
 
 const Origin = "https://www.youtube.com"

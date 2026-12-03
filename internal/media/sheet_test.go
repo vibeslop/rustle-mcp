@@ -4,8 +4,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/vibeslop/rustle-mcp/internal/imaging"
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/imaging"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 )
 
 func solid(width, height int, value byte, at float64) *Frame {

@@ -14,9 +14,9 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/vibeslop/rustle-mcp/internal/proc"
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
-	"github.com/vibeslop/rustle-mcp/internal/testmedia"
+	"github.com/vibeslop/rustle-mcp/v2/internal/proc"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/testmedia"
 )
 
 // The inspection video (1280 x 720) shows a code label from 2 s and a magenta box at

@@ -7,8 +7,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/vibeslop/rustle-mcp/internal/media"
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/media"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 )
 
 // tempDir is a test's temporary folder with symlinks resolved, as sources resolve theirs:

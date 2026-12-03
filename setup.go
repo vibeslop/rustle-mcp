@@ -14,10 +14,10 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/vibeslop/rustle-mcp/internal/jsonv"
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
-	"github.com/vibeslop/rustle-mcp/internal/source"
-	"github.com/vibeslop/rustle-mcp/internal/term"
+	"github.com/vibeslop/rustle-mcp/v2/internal/jsonv"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/source"
+	"github.com/vibeslop/rustle-mcp/v2/internal/term"
 )
 
 const name = "rustle"

@@ -4,8 +4,8 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/vibeslop/rustle-mcp/internal/jsonv"
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/jsonv"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 )
 
 func adaptive(itag int, mimeType string, extra M) M {

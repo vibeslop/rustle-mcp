@@ -16,9 +16,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vibeslop/rustle-mcp/internal/mcp"
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
-	"github.com/vibeslop/rustle-mcp/internal/youtube"
+	"github.com/vibeslop/rustle-mcp/v2/internal/mcp"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/youtube"
 )
 
 // The files a Vercel deployment needs, so deploying works without a checkout.
@@ -214,7 +214,7 @@ func pinned(dockerfile []byte, version string) []byte {
 func checkout(dir string) bool {
 	mod, err := os.ReadFile(filepath.Join(dir, "go.mod"))
 	_, statErr := os.Stat(filepath.Join(dir, "Dockerfile.vercel"))
-	return err == nil && statErr == nil && bytes.HasPrefix(mod, []byte("module github.com/vibeslop/rustle-mcp\n"))
+	return err == nil && statErr == nil && bytes.HasPrefix(mod, []byte("module github.com/vibeslop/rustle-mcp/v2\n"))
 }
 
 // deployToken is the project's token from this machine, or a new one, saved.

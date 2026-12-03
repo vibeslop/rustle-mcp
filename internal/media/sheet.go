@@ -7,8 +7,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/vibeslop/rustle-mcp/internal/imaging"
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/imaging"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 )
 
 // Contact sheets: frames laid out left to right, then top to bottom, each labelled in a

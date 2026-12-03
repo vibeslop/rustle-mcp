@@ -8,8 +8,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/vibeslop/rustle-mcp/internal/proc"
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/proc"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 )
 
 func TestFrameRateIsThePeakOnlyForVariableRateVideo(t *testing.T) {

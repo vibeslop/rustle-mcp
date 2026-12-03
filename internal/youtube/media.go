@@ -14,9 +14,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/vibeslop/rustle-mcp/internal/fetch"
-	"github.com/vibeslop/rustle-mcp/internal/proc"
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/fetch"
+	"github.com/vibeslop/rustle-mcp/v2/internal/proc"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 )
 
 // Window is a local file holding part of a track.

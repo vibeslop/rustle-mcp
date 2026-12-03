@@ -5,7 +5,7 @@ import (
 	"math"
 	"os"
 
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 )
 
 // ProbeHeader probes MP4/MOV and WAV files from their headers, without starting ffprobe:

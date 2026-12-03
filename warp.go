@@ -11,7 +11,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/vibeslop/rustle-mcp/internal/fetch"
+	"github.com/vibeslop/rustle-mcp/v2/internal/fetch"
 )
 
 // Cloudflare's WARP app registers devices here; wgcf tracks the version the app sends.

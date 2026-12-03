@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vibeslop/rustle-mcp/internal/fetch"
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/fetch"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 )
 
 // reply is a canned response. Zero values mean 200, an HTML content type, an empty body,

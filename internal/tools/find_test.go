@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vibeslop/rustle-mcp/internal/fetch"
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/fetch"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 )
 
 // pages answers every request with an HTML page by URL ("*" for any other) and records

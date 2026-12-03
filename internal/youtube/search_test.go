@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 )
 
 // Trimmed from real responses: a search result (videoRenderer) and a channel page card (lockupViewModel).

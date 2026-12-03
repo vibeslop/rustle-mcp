@@ -17,13 +17,13 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/vibeslop/rustle-mcp/internal/fetch"
-	"github.com/vibeslop/rustle-mcp/internal/mcp"
-	"github.com/vibeslop/rustle-mcp/internal/media"
-	"github.com/vibeslop/rustle-mcp/internal/proc"
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
-	"github.com/vibeslop/rustle-mcp/internal/tools"
-	"github.com/vibeslop/rustle-mcp/internal/youtube"
+	"github.com/vibeslop/rustle-mcp/v2/internal/fetch"
+	"github.com/vibeslop/rustle-mcp/v2/internal/mcp"
+	"github.com/vibeslop/rustle-mcp/v2/internal/media"
+	"github.com/vibeslop/rustle-mcp/v2/internal/proc"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/tools"
+	"github.com/vibeslop/rustle-mcp/v2/internal/youtube"
 )
 
 // version is set at release builds (-ldflags "-X main.version=1.2.3"); go install of a

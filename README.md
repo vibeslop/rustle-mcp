@@ -30,7 +30,7 @@ irm https://raw.githubusercontent.com/vibeslop/rustle-mcp/main/install.ps1 | iex
 Anywhere else, with Go installed:
 
 ```sh
-go run github.com/vibeslop/rustle-mcp@latest setup
+go run github.com/vibeslop/rustle-mcp/v2@latest setup
 ```
 
 ## Documentation

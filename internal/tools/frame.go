@@ -3,10 +3,10 @@ package tools
 import (
 	"math"
 
-	"github.com/vibeslop/rustle-mcp/internal/imaging"
-	"github.com/vibeslop/rustle-mcp/internal/media"
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
-	"github.com/vibeslop/rustle-mcp/internal/source"
+	"github.com/vibeslop/rustle-mcp/v2/internal/imaging"
+	"github.com/vibeslop/rustle-mcp/v2/internal/media"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/source"
 )
 
 // pngLimit: Claude Code re-encodes images over 3.75 MB as JPEG at a quality it picks; our

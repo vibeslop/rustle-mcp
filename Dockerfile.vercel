@@ -9,7 +9,7 @@ COPY . .
 # with VERSION set to its own release, so that release is built instead.
 ARG VERSION=latest
 RUN if [ -f go.mod ]; then CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /out/rustle-mcp .; \
-    else CGO_ENABLED=0 GOBIN=/out go install -trimpath -ldflags "-s -w" github.com/vibeslop/rustle-mcp@$VERSION; fi
+    else CGO_ENABLED=0 GOBIN=/out go install -trimpath -ldflags "-s -w" github.com/vibeslop/rustle-mcp/v2@$VERSION; fi
 
 FROM alpine:3.24
 RUN apk add --no-cache ffmpeg

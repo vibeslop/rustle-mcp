@@ -13,11 +13,11 @@ import (
 	"time"
 	"unicode/utf16"
 
-	"github.com/vibeslop/rustle-mcp/internal/media"
-	"github.com/vibeslop/rustle-mcp/internal/proc"
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
-	"github.com/vibeslop/rustle-mcp/internal/source"
-	"github.com/vibeslop/rustle-mcp/internal/transcript"
+	"github.com/vibeslop/rustle-mcp/v2/internal/media"
+	"github.com/vibeslop/rustle-mcp/v2/internal/proc"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/source"
+	"github.com/vibeslop/rustle-mcp/v2/internal/transcript"
 )
 
 // WhisperSeconds is the speech one call transcribes at most.

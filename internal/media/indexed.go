@@ -6,7 +6,7 @@ import (
 	"slices"
 	"sort"
 
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 )
 
 // perDecoder is the keyframes per H.264 decoder; several decoders share the work of a

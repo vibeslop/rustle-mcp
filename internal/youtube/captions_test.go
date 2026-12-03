@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vibeslop/rustle-mcp/internal/jsonv"
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/jsonv"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 )
 
 // Caption fixtures: trimmed copies of real player responses.

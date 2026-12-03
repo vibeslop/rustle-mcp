@@ -12,8 +12,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/vibeslop/rustle-mcp/internal/proc"
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/proc"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 )
 
 // Many frames of one input, each scaled to a contact-sheet cell. Seeking is what costs:

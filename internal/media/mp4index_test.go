@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vibeslop/rustle-mcp/internal/proc"
+	"github.com/vibeslop/rustle-mcp/v2/internal/proc"
 )
 
 // indexClip writes 10 s at 30 fps with a keyframe every 5 s, B-frames on.

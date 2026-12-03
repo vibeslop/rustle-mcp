@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 )
 
 // ffmpeg processes started ahead of the calls that use them. Starting ffmpeg loads some 40

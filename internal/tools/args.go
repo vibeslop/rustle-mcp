@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 )
 
 // Arguments after the server has clamped, rounded and defaulted them.

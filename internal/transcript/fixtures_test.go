@@ -11,7 +11,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 )
 
 // row is a caption as srv1 writes it: start and duration in seconds, and its text.

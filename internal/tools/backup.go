@@ -9,8 +9,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/vibeslop/rustle-mcp/internal/mcp"
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/mcp"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 )
 
 // backupClient goes straight to the backup: its address needs no tunnel, and a paid proxy

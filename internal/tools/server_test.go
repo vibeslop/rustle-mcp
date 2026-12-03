@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vibeslop/rustle-mcp/internal/mcp"
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/mcp"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 )
 
 var toolNames = []string{"find_videos", "watch_video", "inspect_frame"}

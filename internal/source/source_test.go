@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 )
 
 const mp4Head = "\x00\x00\x00\x0cftypmp42"

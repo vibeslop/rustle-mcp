@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vibeslop/rustle-mcp/internal/rustle"
-	"github.com/vibeslop/rustle-mcp/internal/source"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/source"
 )
 
 func TestACacheThatCannotBeWrittenLosesTheDiskCopyOfARecordNotTheServer(t *testing.T) {
