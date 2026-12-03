@@ -1,7 +1,14 @@
 version: 2
 updates:
-  # Rustle has no Go dependencies; the workflows' actions are what can go stale.
+  # Rustle has no Go dependencies. What can go stale is the workflows' actions, pinned to
+  # commits, and the images the Dockerfiles build from, pinned to digests.
   - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+  # Dependabot reads every file in the directory whose name contains "dockerfile", so this
+  # covers Dockerfile and Dockerfile.vercel.
+  - package-ecosystem: docker
     directory: /
     schedule:
       interval: monthly

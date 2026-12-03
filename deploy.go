@@ -188,13 +188,17 @@ func place(region string) string {
 	return region
 }
 
+// vercelVersion is the Vercel CLI npx runs. An exact version, so a deploy runs the CLI
+// this release was tested with rather than whatever was published since.
+const vercelVersion = "68.5.0"
+
 // vercelCLI is the Vercel CLI, or npx running it, which most Node installs have.
 func vercelCLI() ([]string, error) {
 	if path := cli("vercel"); path != "" {
 		return []string{path}, nil
 	}
 	if path := cli("npx"); path != "" {
-		return []string{path, "--yes", "vercel@latest"}, nil
+		return []string{path, "--yes", "vercel@" + vercelVersion}, nil
 	}
 	return nil, errors.New("deploying uses the Vercel CLI, which needs Node.js: install it from https://nodejs.org, then run this again")
 }
