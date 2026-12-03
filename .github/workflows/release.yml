@@ -2,7 +2,9 @@ name: Release
 
 # Publishes a GitHub release when a version tag is pushed (git tag v1.2.3 && git push --tags):
 # CI runs first, then one binary per platform is built from the tagged commit and attached,
-# with SHA-256 checksums. install.sh and install.ps1 download from the latest release.
+# with an MCP bundle per platform, server.json, SHA-256 checksums and provenance
+# attestations. The release body is the tag's section of CHANGELOG.md. install.sh,
+# install.ps1 and rustle-mcp update download from the release.
 on:
   push:
     tags: ['v*']
@@ -18,7 +20,11 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     permissions:
+      # Creating the release.
       contents: write
+      # Signing and storing the provenance attestations.
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
@@ -26,6 +32,11 @@ jobs:
           go-version-file: go.mod
           # A release build starts from the module files alone, never from a cache.
           cache: false
+      # First, so a tag without its changelog section fails before anything is built.
+      - name: Release notes
+        env:
+          TAG: ${{ github.ref_name }}
+        run: go run ./scripts/release notes "$TAG" > "$RUNNER_TEMP/notes.md"
       - name: Build
         env:
           TAG: ${{ github.ref_name }}
@@ -42,9 +53,52 @@ jobs:
             cp LICENSE README.md "$name/"
             if [ "$os" = windows ]; then zip -qr "dist/$name.zip" "$name"; else tar -czf "dist/$name.tar.gz" "$name"; fi
           done
+          # An MCP bundle per platform, and server.json for the MCP Registry, versioned by the tag.
+          go run ./scripts/release package "$TAG" dist
           (cd dist && sha256sum * > checksums.txt)
+      - name: Attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" dist/* --title "$TAG" --generate-notes --verify-tag
+        run: gh release create "$TAG" dist/* --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag
+
+  registry:
+    # Off until the owner turns it on: publishing to the MCP Registry is public and lists
+    # Rustle under io.github.vibeslop. Delete this line to publish each release's server.json.
+    if: false
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      # Logging in to the registry as this repository, with GitHub's OIDC token.
+      id-token: write
+      contents: read
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.21
+    steps:
+      - name: Download server.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern server.json
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      # The registry's own steps: a pinned mcp-publisher, checked against its Sigstore bundle.
+      - name: Download and verify mcp-publisher
+        run: |
+          set -euo pipefail
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          base="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+      - run: ./mcp-publisher validate server.json
+      - run: ./mcp-publisher login github-oidc
+      - run: ./mcp-publisher publish server.json
