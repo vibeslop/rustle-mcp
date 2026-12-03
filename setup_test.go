@@ -181,6 +181,36 @@ func TestSetupAddsRustleToEveryClientFound(t *testing.T) {
 	}
 }
 
+func TestSetupAddsRustleToAntigravitysList(t *testing.T) {
+	needShell(t)
+	home, _ := sandbox(t)
+	// Antigravity's list, as its app writes it, with another server.
+	config := filepath.Join(home, ".gemini", "config", "mcp_config.json")
+	os.MkdirAll(filepath.Join(home, ".gemini", "antigravity"), 0o755)
+	os.MkdirAll(filepath.Dir(config), 0o755)
+	os.WriteFile(config, []byte(`{"mcpServers":{"other":{"command":"other-server","args":[],"env":{}}}}`), 0o644)
+	out, code := runSetup(t, "antigravity")
+	if want := "Added Rustle to Antigravity.\nRestart Antigravity, or reconnect its MCP servers, to start using it.\n"; code != 0 || out != want {
+		t.Fatalf("setup = %d\n%s\nwant\n%s", code, out, want)
+	}
+	if got, want := read(t, config), `{
+  "mcpServers": {
+    "other": {
+      "command": "other-server",
+      "args": [],
+      "env": {}
+    },
+    "rustle": {
+      "command": "/opt/rustle/rustle-mcp",
+      "args": []
+    }
+  }
+}
+`; got != want {
+		t.Errorf("Antigravity's list:\n%s\nwant\n%s", got, want)
+	}
+}
+
 func TestSetupReplacesAnEarlierRustle(t *testing.T) {
 	needShell(t)
 	home, state := sandbox(t, "claude", "codex")
@@ -222,7 +252,7 @@ func TestSetupOfOneClientLeavesTheOthers(t *testing.T) {
 func TestSetupWithNoClientPrintsTheConfig(t *testing.T) {
 	sandbox(t)
 	out, code := runSetup(t)
-	want := "Found no Claude Code, Codex or Cursor here. To use Rustle from another client, add this to its MCP servers:\n" +
+	want := "Found no Claude Code, Codex, Cursor or Antigravity here. To use Rustle from another client, add this to its MCP servers:\n" +
 		"{\n  \"mcpServers\": {\n    \"rustle\": {\n      \"command\": \"/opt/rustle/rustle-mcp\",\n      \"args\": []\n    }\n  }\n}\n"
 	if code != 0 || out != want {
 		t.Errorf("setup = %d\n%s\nwant\n%s", code, out, want)

@@ -68,6 +68,9 @@ var clients = []client{
 		return "Open cursor://anysphere.cursor-deeplink/mcp/install?name=" + name + "&config=" + base64.StdEncoding.EncodeToString(data) +
 			"\nor add this to " + cursorConfig() + ":\n" + jsonConfig(r)
 	}},
+	{id: "antigravity", label: "Antigravity", present: antigravityPresent, register: registerAntigravity, manual: func(r registration) string {
+		return "Add this to " + antigravityConfig() + ":\n" + jsonConfig(r)
+	}},
 }
 
 // cli is a client's command line tool on PATH, "" when it isn't installed. Setup runs
@@ -160,10 +163,29 @@ func cursorPresent() bool {
 	return err == nil && info.IsDir()
 }
 
-// registerCursor adds the server to Cursor's own list, keeping every other server and the
-// file's order. A config that isn't plain JSON is left alone rather than rewritten.
-func registerCursor(r registration) (string, error) {
-	path := cursorConfig()
+// antigravityConfig is the MCP list Antigravity's app and its agy command share.
+func antigravityConfig() string {
+	return filepath.Join(rustle.Home(), ".gemini", "config", "mcp_config.json")
+}
+
+// antigravityPresent: Antigravity makes its folder in ~/.gemini on first start; Gemini CLI
+// shares ~/.gemini, but not this folder.
+func antigravityPresent() bool {
+	info, err := os.Stat(filepath.Join(rustle.Home(), ".gemini", "antigravity"))
+	return err == nil && info.IsDir() || cli("agy") != ""
+}
+
+func registerCursor(r registration) (string, error) { return registerFile("Cursor", cursorConfig(), r) }
+
+func registerAntigravity(r registration) (string, error) {
+	return registerFile("Antigravity", antigravityConfig(), r)
+}
+
+// registerFile adds the server to a client's own JSON list of MCP servers, keeping every
+// other server and the file's order. A config that isn't plain JSON is left alone rather
+// than rewritten.
+func registerFile(label, config string, r registration) (string, error) {
+	path := config
 	// The file may link into a dotfiles folder: write where it points, and keep the link.
 	if target, err := filepath.EvalSymlinks(path); err == nil {
 		path = target
@@ -175,7 +197,7 @@ func registerCursor(r registration) (string, error) {
 	case err == nil && len(bytes.TrimSpace(data)) > 0:
 		parsed, perr := jsonv.Parse(data)
 		if root = jsonv.Obj(parsed); perr != nil || root == nil {
-			return "", fmt.Errorf("%s isn't plain JSON, so it was left as it is", source.DisplayPath(cursorConfig()))
+			return "", fmt.Errorf("%s isn't plain JSON, so it was left as it is", source.DisplayPath(config))
 		}
 		if info, err := os.Stat(path); err == nil {
 			mode = info.Mode().Perm()
@@ -205,7 +227,7 @@ func registerCursor(r registration) (string, error) {
 	if err := os.Chmod(path, mode); err != nil {
 		return "", err
 	}
-	return added("Cursor", before, r), nil
+	return added(label, before, r), nil
 }
 
 // set adds or replaces a key, keeping its place.
@@ -378,7 +400,7 @@ func setupWith(argv []string, out io.Writer, locate func() (string, error), term
 		case a == "json" || find(a) != nil:
 			named = append(named, a)
 		default:
-			fmt.Fprintf(os.Stderr, "rustle-mcp setup: unknown argument %q; clients are claude, codex, cursor and json\n", a)
+			fmt.Fprintf(os.Stderr, "rustle-mcp setup: unknown argument %q. Clients are claude, codex, cursor, antigravity and json\n", a)
 			return 2
 		}
 	}
@@ -405,7 +427,7 @@ func setupWith(argv []string, out io.Writer, locate func() (string, error), term
 			}
 		}
 		if len(chosen) == 0 {
-			fmt.Fprintf(out, "Found no Claude Code, Codex or Cursor here. To use Rustle from another client, add this to its MCP servers:\n%s\n", jsonConfig(r))
+			fmt.Fprintf(out, "Found no Claude Code, Codex, Cursor or Antigravity here. To use Rustle from another client, add this to its MCP servers:\n%s\n", jsonConfig(r))
 			return 0
 		}
 		if !printOnly {

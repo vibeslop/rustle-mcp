@@ -52,9 +52,10 @@ const help = `rustle-mcp %s: MCP server that lets AI agents read videos.
                                  requests carry RUSTLE_TOKEN, as /mcp/<token> or a bearer token
   rustle-mcp warp                register a free Cloudflare WARP device and print its
                                  WireGuard profile, which a hosted server tunnels through
-  rustle-mcp setup [client...]   add Rustle to the clients named (claude, codex, cursor), or
-                                 to those installed: ticked in a list at a terminal, all of
-                                 them in a script; json prints the config for any other client
+  rustle-mcp setup [client...]   add Rustle to the clients named (claude, codex, cursor,
+                                 antigravity), or to those installed: ticked in a list at a
+                                 terminal, all of them in a script; json prints the config
+                                 for any other client
       --scope user|project|local   Claude Code scope (default user)
       --media-roots DIR ...        folders local files may come from (default: home, temp, cwd)
       --print                      print what to run or paste instead of doing it

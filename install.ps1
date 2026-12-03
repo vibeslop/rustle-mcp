@@ -1,4 +1,4 @@
-# Installs rustle-mcp and asks which of Claude Code, Codex and Cursor to add it to:
+# Installs rustle-mcp and asks which of Claude Code, Codex, Cursor and Antigravity to add it to:
 #
 #   irm https://raw.githubusercontent.com/vibeslop/rustle-mcp/main/install.ps1 | iex
 #
