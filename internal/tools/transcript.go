@@ -72,7 +72,7 @@ func speak(c *rustle.Call, record *rustle.Record, args TranscriptArgs, fetchCapt
 		end = *args.End
 	}
 	if duration > 0 && args.End != nil && end > duration {
-		c.Notes.Add("end_seconds lowered to the video's end (" + rustle.Clock(duration) + ")")
+		c.Notes.Add(pastEnd(end, duration))
 		end = math.Inf(1)
 	}
 	if duration > 0 && start > duration {

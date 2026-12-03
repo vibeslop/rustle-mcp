@@ -51,12 +51,18 @@ func Span(duration, start float64, end *float64, notes *rustle.Notes, last, leng
 		return moved, duration, nil
 	}
 	if end != nil && *end > duration {
-		notes.Add("end " + rustle.Short(*end) + " clamped to the duration " + rustle.Short(duration))
+		notes.Add(pastEnd(*end, duration))
 	}
 	if end == nil || *end > duration {
 		return start, duration, nil
 	}
 	return start, *end, nil
+}
+
+// pastEnd is the note for an end_seconds past the media's end. The frames and the speech
+// read beside them both clamp it, and one call's identical notes are shown once.
+func pastEnd(end, duration float64) string {
+	return "end_seconds " + rustle.Short(end) + " lowered to the end (" + rustle.Short(duration) + " s)"
 }
 
 type Plan struct {

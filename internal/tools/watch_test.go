@@ -85,7 +85,7 @@ func TestSamplingPlan(t *testing.T) {
 			{100, nil, 0, [2]float64{0, 8}, `past the end \(8 s\); showing 0-8`},
 			{100, ptr(103), 0, [2]float64{5, 8}, ""},
 			{100, nil, 2, [2]float64{6, 8}, ""},
-			{2, ptr(20), 0, [2]float64{2, 8}, "end 20 clamped to the duration 8"},
+			{2, ptr(20), 0, [2]float64{2, 8}, `end_seconds 20 lowered to the end \(8 s\)`},
 		} {
 			notes := &rustle.Notes{}
 			start, end, err := tools.Span(8, c.start, c.end, notes, 0.05, c.length)
@@ -385,6 +385,17 @@ func TestWatchVideo(t *testing.T) {
 		}
 		if text := paged.Content[1].Text; !strings.Contains(text, "Red") || strings.Contains(text, "green") {
 			t.Errorf("text %q", text)
+		}
+
+		// An end past the duration is clamped by the frames and by the speech read beside
+		// them, once the record knows the duration; the agent reads one note.
+		for range 2 {
+			late := 100.0
+			result, c := watch(t, "claude-code", tools.WatchArgs{Source: talk, Frames: 4, Detail: "full", End: &late, Language: "auto"})
+			line := tools.Render(result, c.Notes.List())[0].Text
+			if n := strings.Count(line, "lowered to the end"); n != 1 || strings.Contains(line, "clamped") {
+				t.Errorf("%d end notes in %s", n, line)
+			}
 		}
 	})
 

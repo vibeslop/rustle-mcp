@@ -188,7 +188,7 @@ func TestReadTranscript(t *testing.T) {
 		record := ytRecord(track("en", "asr", true, ""))
 		fetch := captions(map[string]string{"en": srv1(talk)}).fetch
 		result := readOK(t, record, fetch, until(9999))
-		equal(t, result.notes, []string{"end_seconds lowered to the video's end (12:48)"})
+		equal(t, result.notes, []string{"end_seconds 9999 lowered to the end (768.35 s)"})
 		equal(t, metaField(result.meta, "span"), any([]float64{0, 768.35}))
 		equal(t, readOK(t, record, fetch, from(900)).text, "No speech in the transcript after 12:48.")
 		equal(t, readOK(t, record, fetch, from(100), until(200)).text, "No speech in the transcript between 1:40 and 3:20.")
