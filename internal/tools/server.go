@@ -74,7 +74,7 @@ func sourceSchema() *rustle.Obj { return str("") }
 
 func crop() *rustle.Obj {
 	return rustle.NewObj().Set("type", "array").Set("items", rustle.NewObj().Set("type", "number")).
-		Set("description", "[x, y, w, h], fractions of the frame from top-left")
+		Set("description", "[x, y, w, h], frame fractions from top-left")
 }
 
 // object is a schema of named properties, kept in order.
@@ -237,8 +237,8 @@ func (s *Server) Tools() []mcp.Tool {
 		transcribe = []any{"transcribe", boolean("Transcribe the audio locally; slow")}
 	}
 	return []mcp.Tool{
-		tool(s, "find_videos", "Search YouTube, list a channel, or list the videos on a page or local folder.",
-			object(nil, "query", str("Search terms"), "channel", str("Channel URL, ID or @handle"), "url", str("Page or folder to list"),
+		tool(s, "find_videos", "Search YouTube, list a channel, or list the videos on a page or folder.",
+			object(nil, "query", str("Search terms"), "channel", str("Channel URL, ID or @handle. Don't guess a handle: search first"), "url", str("Page or folder to list"),
 				"limit", integer("1-100, default 10")),
 			func(a *Args) (FindArgs, error) {
 				query, err := a.String("query", "")
@@ -269,7 +269,7 @@ func (s *Server) Tools() []mcp.Tool {
 		tool(s, "watch_video", "What is shown and said, watched like a person: a frame a second and every word, two minutes a call from start_seconds. Sheets of labelled frames, each followed by what is said under its labels.",
 			object([]string{"source"}, append([]any{"source", sourceSchema(), "start_seconds", num(""), "end_seconds", num(""),
 				"frames", integer("Instead, this many (0-120) across the span, with a digest"),
-				"fps", num("Frames per second (up to 8), default 1; more for motion"),
+				"fps", num("Per second, up to 8, default 1; more for motion"),
 				"crop", crop(),
 				"detail", enum("Speech: digest (key sentences), full or none", "digest", "full", "none"),
 				"query", str("Only speech containing this (a|b: either), with frames there"),

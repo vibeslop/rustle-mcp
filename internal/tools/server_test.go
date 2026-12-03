@@ -258,7 +258,8 @@ func TestThreeReadOnlyToolsWithLeanSchemasAndNoOutputSchemas(t *testing.T) {
 	t.Logf("tool surface: %d characters", size)
 	// Every client sends this with each request. Five tools took it to 2,885; folding
 	// read_transcript and listen_video into watch_video brought it to 2,454, and saying it
-	// watches a frame a second by default to 2,489.
+	// watches a frame a second by default to 2,489. Naming detail's values and warning
+	// against guessed channel handles left it at 2,488.
 	// Raise it deliberately, not by drift.
 	if size > 2500 {
 		t.Errorf("tool surface grew to %d characters", size)
