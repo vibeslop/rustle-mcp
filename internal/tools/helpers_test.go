@@ -3,11 +3,11 @@ package tools
 import (
 	"context"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"testing"
 
-	"github.com/vibeslop/rustle-mcp/v2/internal/media"
 	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 )
 
@@ -49,14 +49,14 @@ func newCall(t *testing.T, s *rustle.Settings, client string) *rustle.Call {
 		Notes: &rustle.Notes{}}
 }
 
-// needFFmpeg skips a test that decodes when ffmpeg isn't installed.
-func needFFmpeg(t *testing.T, s *rustle.Settings) media.Tools {
+// needFFmpeg skips a test whose files ffmpeg makes when it isn't installed.
+func needFFmpeg(t *testing.T) string {
 	t.Helper()
-	tools, err := media.ToolsFor(s)
+	path, err := exec.LookPath("ffmpeg")
 	if err != nil {
-		t.Skip("ffmpeg is not installed")
+		t.Skip("needs ffmpeg to make its files")
 	}
-	return tools
+	return path
 }
 
 func equal[T any](t *testing.T, got, want T) {

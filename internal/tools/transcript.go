@@ -1,10 +1,12 @@
 package tools
 
 import (
+	"context"
 	"encoding/binary"
 	"encoding/json"
 	"math"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strconv"
@@ -14,7 +16,6 @@ import (
 	"unicode/utf16"
 
 	"github.com/vibeslop/rustle-mcp/v2/internal/media"
-	"github.com/vibeslop/rustle-mcp/v2/internal/proc"
 	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 	"github.com/vibeslop/rustle-mcp/v2/internal/source"
 	"github.com/vibeslop/rustle-mcp/v2/internal/transcript"
@@ -23,9 +24,7 @@ import (
 // WhisperSeconds is the speech one call transcribes at most.
 const WhisperSeconds = 600
 
-const speechInstall = "The user can enable it by installing whisper.cpp (macOS: brew install whisper-cpp), downloading a ggml model " +
-	"(e.g. ggml-base.bin from https://huggingface.co/ggerganov/whisper.cpp) and setting RUSTLE_WHISPER_MODEL to its path " +
-	"in the MCP server config, then restarting the server."
+const speechInstall = "The user can turn it on by removing RUSTLE_SPEECH from the MCP server config and restarting the server."
 
 // maxSentence: units for digests and searches are sentences, or stretches of this many
 // seconds where nothing marks a sentence's end.
@@ -61,7 +60,7 @@ func (s *spoken) text() string {
 	return strings.Join(s.lines, "\n")
 }
 
-// speak reads the speech of a resolved source. Captions and sidecars never touch ffmpeg,
+// speak reads the speech of a resolved source. Captions and sidecars never open the media,
 // so a caption read is not held up by media work on the same source; only transcribe
 // decodes.
 func speak(c *rustle.Call, record *rustle.Record, args TranscriptArgs, fetchCaptions func(rustle.Caption) (string, error)) (*spoken, error) {
@@ -80,25 +79,25 @@ func speak(c *rustle.Call, record *rustle.Record, args TranscriptArgs, fetchCapt
 		start = duration
 	}
 	wanted := transcript.WantedLanguage(args.Language)
-	var said *speech
+	var said *captioned
 	var language, captions string
 	heardTo := math.Inf(1)
 	switch {
 	case args.Transcribe:
-		heard, err := whisper(c, record, start, end, wanted)
+		heard, err := transcribe(c, record, start, end, wanted, rustle.TrimSpace(args.Query) != "")
 		if err != nil {
 			return nil, err
 		}
 		language, heardTo = heard.language, heard.stop
-		said = &speech{cues: transcript.DropRepeats(heard.cues)}
+		said = &captioned{cues: heard.cues}
 		if heard.duration > 0 {
 			duration = heard.duration
 		}
-		captions = "whisper"
+		captions = heard.captions
 	case record.Kind == "local":
 		path, tag, found := transcript.FindSidecar(record.Source, wanted)
 		if path == "" {
-			return nil, noCaptions(record)
+			return nil, noCaptions(c, record)
 		}
 		if info, err := os.Stat(path); err == nil && info.Size() > transcript.CaptionBytes {
 			return nil, rustle.Fail("The sidecar caption file exceeds 8 MiB.", "CAPTIONS_UNAVAILABLE", "Pass transcribe=true to transcribe the speech locally instead.")
@@ -106,7 +105,7 @@ func speak(c *rustle.Call, record *rustle.Record, args TranscriptArgs, fetchCapt
 		c.Notes.Add(found...)
 		text, err := readText(path)
 		if err != nil {
-			return nil, noCaptions(record)
+			return nil, noCaptions(c, record)
 		}
 		if said, err = speechOf(text, filepath.Base(path)); err != nil {
 			return nil, err
@@ -114,7 +113,7 @@ func speak(c *rustle.Call, record *rustle.Record, args TranscriptArgs, fetchCapt
 		language, captions = tag, "sidecar"
 	default:
 		if len(record.Captions) == 0 {
-			return nil, noCaptions(record)
+			return nil, noCaptions(c, record)
 		}
 		track, picked := transcript.SelectTrack(record.Captions, wanted, record.OriginalLanguage)
 		c.Notes.Add(picked...)
@@ -165,15 +164,23 @@ func speak(c *rustle.Call, record *rustle.Record, args TranscriptArgs, fetchCapt
 	out := &spoken{}
 	next, hasNext := 0.0, false
 	matches, hasMatches := 0, false
-	digested := !searched && args.Detail == "digest"
+	// What was heard by ear has no sentences to choose from.
+	digested := !searched && args.Detail == "digest" && captions != byEarCaptions
 	if searched {
-		found, count, notes := transcript.Matches(within(said.sentences()), args.Query, budget)
+		find, units := transcript.Matches, said.sentences
+		if captions == byEarCaptions {
+			find, units = transcript.Alike, func() []transcript.Cue { return phrases(said.cues) }
+		}
+		found, count, notes := find(within(units()), args.Query, budget)
 		for _, m := range found {
 			out.lines = append(out.lines, m.Text)
 			out.at = append(out.at, m.At)
 		}
 		if count == 0 {
 			out.empty = transcript.NoMatch(args.Query)
+			if captions == byEarCaptions {
+				out.empty += " Speech heard by ear is matched by sound, so write the words as they sound, in a-z."
+			}
 		}
 		matches, hasMatches = count, true
 		c.Notes.Add(notes...)
@@ -182,6 +189,8 @@ func speak(c *rustle.Call, record *rustle.Record, args TranscriptArgs, fetchCapt
 		switch {
 		case digested:
 			units = transcript.Digest(within(said.sentences()), record.Chapters, 0, args.Breaks...)
+		case captions == byEarCaptions:
+			units = within(phrases(said.cues))
 		case len(args.Breaks) > 0:
 			// Shown with frames from start, speech begun before it would sit under the wrong one.
 			for _, p := range within(transcript.Paragraphs(said.cues, transcript.MinParagraph, transcript.MaxParagraph, append([]float64{start}, args.Breaks...)...)) {
@@ -208,7 +217,11 @@ func speak(c *rustle.Call, record *rustle.Record, args TranscriptArgs, fetchCapt
 		}
 		if !hasNext && !math.IsInf(heardTo, 1) && heardTo < limit {
 			next, hasNext = rustle.MS(heardTo), true
-			c.Notes.Add("transcribed up to " + rustle.Clock(heardTo) + ". Call again with start_seconds=" + rustle.Short(heardTo) + " and transcribe=true for more")
+			again := " for more"
+			if SpeechAvailable() {
+				again = " and transcribe=true for more"
+			}
+			c.Notes.Add("transcribed up to " + rustle.Clock(heardTo) + ". Call again with start_seconds=" + rustle.Short(heardTo) + again)
 		}
 		out.lines, out.at = cut.Lines, cut.Starts
 		if len(cut.Lines) == 0 {
@@ -242,9 +255,9 @@ func speak(c *rustle.Call, record *rustle.Record, args TranscriptArgs, fetchCapt
 	return out, nil
 }
 
-// speech is a parsed caption track. Digests and searches use sentences, so the 20-40 s
+// captioned is a parsed caption track. Digests and searches use sentences, so the 20-40 s
 // paragraphs are built only when read.
-type speech struct {
+type captioned struct {
 	cues      []transcript.Cue
 	readOnce  sync.Once
 	read      []transcript.Cue
@@ -252,12 +265,12 @@ type speech struct {
 	split     []transcript.Cue
 }
 
-func (s *speech) paragraphs() []transcript.Cue {
+func (s *captioned) paragraphs() []transcript.Cue {
 	s.readOnce.Do(func() { s.read = transcript.Paragraphs(s.cues, transcript.MinParagraph, transcript.MaxParagraph) })
 	return s.read
 }
 
-func (s *speech) sentences() []transcript.Cue {
+func (s *captioned) sentences() []transcript.Cue {
 	s.splitOnce.Do(func() { s.split = transcript.Paragraphs(s.cues, 0, maxSentence) })
 	return s.split
 }
@@ -266,11 +279,11 @@ func (s *speech) sentences() []transcript.Cue {
 // takes about a millisecond.
 var parsed = struct {
 	sync.Mutex
-	byText map[string]*speech
+	byText map[string]*captioned
 	order  []string
-}{byText: map[string]*speech{}}
+}{byText: map[string]*captioned{}}
 
-func speechOf(raw, label string) (*speech, error) {
+func speechOf(raw, label string) (*captioned, error) {
 	parsed.Lock()
 	known := parsed.byText[raw]
 	parsed.Unlock()
@@ -281,7 +294,7 @@ func speechOf(raw, label string) (*speech, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &speech{cues: transcript.DropRepeats(cues)}
+	s := &captioned{cues: transcript.DropRepeats(cues)}
 	parsed.Lock()
 	defer parsed.Unlock()
 	if _, ok := parsed.byText[raw]; !ok {
@@ -326,15 +339,32 @@ func whisperInstalled() (cli, model string) {
 			model = ""
 		}
 	}
-	return proc.Which("whisper-cli"), model
+	return which("whisper-cli"), model
 }
 
-func noCaptions(record *rustle.Record) *rustle.Error {
+// which finds a program on PATH, or in the usual Homebrew and system folders that MCP
+// clients' minimal PATH misses.
+func which(name string) string {
+	if path, err := exec.LookPath(name); err == nil {
+		return path
+	}
+	for _, dir := range []string{"/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/snap/bin"} {
+		if path, err := exec.LookPath(filepath.Join(dir, name)); err == nil {
+			return path
+		}
+	}
+	return ""
+}
+
+func noCaptions(c *rustle.Call, record *rustle.Record) *rustle.Error {
 	// Advise transcribe=true only when it can work; otherwise the retry costs a call and
 	// fails with SPEECH_UNAVAILABLE.
-	recovery := "Transcription isn't available on this server. " + speechInstall
-	if SpeechAvailable() {
+	recovery := "Hearing speech is off on this server. " + speechInstall
+	switch {
+	case SpeechAvailable():
 		recovery = "Retry with transcribe=true to transcribe the speech locally (up to " + strconv.Itoa(WhisperSeconds) + " s per call)."
+	case listensToSpeech():
+		recovery = "Rustle hears the speech itself, up to " + strconv.Itoa(WhisperSeconds) + " s per call: pass start_seconds and end_seconds closer together."
 	}
 	if record.Kind == "local" {
 		recovery += " Or put an .srt or .vtt file with the same name next to the media file."
@@ -412,18 +442,14 @@ type transcribed struct {
 	language string
 	stop     float64
 	duration float64
+	// captions is what the result calls them.
+	captions string
 }
 
-// whisper transcribes up to WhisperSeconds from start with whisper.cpp; cached per span and model.
-func whisper(c *rustle.Call, record *rustle.Record, start, end float64, language string) (*transcribed, error) {
-	cli, model := whisperInstalled()
-	if cli == "" || model == "" {
-		message := "Local transcription is not installed."
-		if cli != "" {
-			message = "Local transcription needs a whisper.cpp model."
-		}
-		return nil, rustle.Fail(message, "SPEECH_UNAVAILABLE", speechInstall)
-	}
+// transcribe writes down up to WhisperSeconds of speech from start: with the user's
+// whisper.cpp where they set one up, else by ear (speech.go), which goes on for longer when
+// searching.
+func transcribe(c *rustle.Call, record *rustle.Record, start, end float64, language string, searching bool) (*transcribed, error) {
 	if record.Kind != "youtube" {
 		var err error
 		if record, err = source.Probed(c, record); err != nil {
@@ -438,10 +464,20 @@ func whisper(c *rustle.Call, record *rustle.Record, start, end float64, language
 		return nil, rustle.Fail("start_seconds is at or past the end of the media ("+rustle.Clock(limit)+").", "BAD_INTERVAL", "Pass a start_seconds inside the media.")
 	}
 	stop := math.Min(limit, start+WhisperSeconds)
-	spoken := language
-	if spoken == "" {
-		spoken = record.OriginalLanguage
+	if language == "" {
+		language = record.OriginalLanguage
 	}
+	if cli, model := whisperInstalled(); cli != "" && model != "" {
+		return whisper(c, record, start, stop, language, cli, model)
+	}
+	if searching {
+		stop = math.Min(limit, start+searchSeconds)
+	}
+	return recognize(c, record, start, stop)
+}
+
+// whisper transcribes [start, stop) with whisper.cpp; cached per span and model.
+func whisper(c *rustle.Call, record *rustle.Record, start, stop float64, spoken, cli, model string) (*transcribed, error) {
 	var spokenKey any
 	if spoken != "" {
 		spokenKey = spoken
@@ -468,11 +504,11 @@ func whisper(c *rustle.Call, record *rustle.Record, start, end float64, language
 		}
 		out := filepath.Join(dir, "out")
 		// Local transcription may take up to 600 s, as long as the audio itself.
-		result, err := proc.Run(c.Ctx, cli, WhisperArgs(model, audio, out, spoken), proc.Options{
-			Timeout: max(c.Settings.Timeout, 600*time.Second), MaxBytes: 64 << 20,
-		})
-		if err != nil {
-			return nil, err
+		running, cancel := context.WithTimeout(c.Ctx, 600*time.Second)
+		defer cancel()
+		failed := exec.CommandContext(running, cli, WhisperArgs(model, audio, out, spoken)...).Run()
+		if c.Ctx.Err() != nil {
+			return nil, rustle.Cancelled()
 		}
 		var data struct {
 			Result struct {
@@ -487,7 +523,7 @@ func whisper(c *rustle.Call, record *rustle.Record, start, end float64, language
 			} `json:"transcription"`
 		}
 		raw, readErr := os.ReadFile(out + ".json")
-		if result.Code != 0 || readErr != nil || json.Unmarshal(raw, &data) != nil || data.Transcription == nil {
+		if failed != nil || readErr != nil || json.Unmarshal(raw, &data) != nil || data.Transcription == nil {
 			return nil, rustle.Fail("whisper.cpp failed to transcribe this audio.", "SPEECH_FAILED",
 				"Check that RUSTLE_WHISPER_MODEL names a ggml model file whisper-cli can load, then retry.")
 		}
@@ -513,7 +549,7 @@ func whisper(c *rustle.Call, record *rustle.Record, start, end float64, language
 			cues = append(cues, transcript.Cue{Start: rustle.MS(h.Start), End: rustle.MS(h.End), Text: text})
 		}
 	}
-	return &transcribed{cues: cues, language: known.Language, stop: stop, duration: record.Duration}, nil
+	return &transcribed{cues: transcript.DropRepeats(cues), language: known.Language, stop: stop, duration: record.Duration, captions: "whisper"}, nil
 }
 
 // jsonString is String(value) for a value whisper wrote.

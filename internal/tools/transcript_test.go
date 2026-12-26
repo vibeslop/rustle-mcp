@@ -14,7 +14,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vibeslop/rustle-mcp/v2/internal/media"
 	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 	"github.com/vibeslop/rustle-mcp/v2/internal/transcript"
 )
@@ -338,16 +337,17 @@ func TestLocalSpeechRecognition(t *testing.T) {
 
 	t.Run("no captions suggests transcribe only when it can work", func(t *testing.T) {
 		noWhisper(t)
+		t.Setenv("RUSTLE_SPEECH", "0")
 		e := readFails(t, ytRecord(), offline)
 		equal(t, e.Code, "NO_CAPTIONS")
-		// A retry would only fail with SPEECH_UNAVAILABLE, so the user is told how to install.
+		// A retry would only fail with SPEECH_UNAVAILABLE, so the user is told how to turn it on.
 		if strings.Contains(e.Recovery, "transcribe=true") ||
-			!strings.Contains(e.Recovery, "isn't available on this server") || !strings.Contains(e.Recovery, "brew install whisper-cpp") {
+			!strings.Contains(e.Recovery, "is off on this server") || !strings.Contains(e.Recovery, "RUSTLE_SPEECH") {
 			t.Errorf("recovery %q", e.Recovery)
 		}
 		installed(t)
 		e = readFails(t, ytRecord(), offline)
-		if !strings.Contains(e.Recovery, "Retry with transcribe=true") || strings.Contains(e.Recovery, "brew") {
+		if !strings.Contains(e.Recovery, "Retry with transcribe=true") || strings.Contains(e.Recovery, "RUSTLE_SPEECH") {
 			t.Errorf("recovery %q", e.Recovery)
 		}
 		unlisted := ytRecord()
@@ -356,11 +356,12 @@ func TestLocalSpeechRecognition(t *testing.T) {
 		equal(t, []any{e.Code, e.Retryable}, []any{"NO_CAPTIONS", true})
 	})
 
-	t.Run("transcribe without whisper.cpp says how to install it", func(t *testing.T) {
+	t.Run("transcribe with hearing turned off says how to turn it on", func(t *testing.T) {
 		noWhisper(t)
+		t.Setenv("RUSTLE_SPEECH", "0")
 		e := readFails(t, ytRecord(), offline, transcribing())
 		equal(t, e.Code, "SPEECH_UNAVAILABLE")
-		if !strings.Contains(e.Recovery, "RUSTLE_WHISPER_MODEL") {
+		if !strings.Contains(e.Recovery, "RUSTLE_SPEECH") {
 			t.Errorf("recovery %q", e.Recovery)
 		}
 	})
@@ -380,9 +381,9 @@ func TestLocalSpeechRecognition(t *testing.T) {
 	t.Run("whisper transcribes at most 600 seconds per call", func(t *testing.T) {
 		installed(t)
 		s := testSettings(t)
-		tools := needFFmpeg(t, s)
+		ffmpegPath := needFFmpeg(t)
 		audioFile := filepath.Join(tempDir(t), "talk.flac")
-		if out, err := exec.Command(tools.FFmpeg, "-v", "error", "-f", "lavfi", "-i", "anullsrc=r=8000:cl=mono", "-t", "1500",
+		if out, err := exec.Command(ffmpegPath, "-v", "error", "-f", "lavfi", "-i", "anullsrc=r=8000:cl=mono", "-t", "1500",
 			"-c:a", "flac", "-y", audioFile).CombinedOutput(); err != nil {
 			t.Fatalf("ffmpeg: %v\n%s", err, out)
 		}
@@ -457,53 +458,20 @@ func TestSidecars(t *testing.T) {
 		equal(t, readOK(t, record, offline, in).lines, []string{"0:01 Café"})
 	})
 
-	t.Run("a caption read resolves the source but never starts ffmpeg", func(t *testing.T) {
-		// TypeScript counted spawn calls. Go can't watch process starts, and ffmpeg is located
-		// once per process, so emptying PATH proves nothing once another test has decoded.
-		// The read runs again in a fresh test process instead, where ffmpeg and ffprobe are
-		// located for the first time from the call's settings, which name a stand-in that
-		// logs every start.
-		if log := os.Getenv("RUSTLE_TEST_FFMPEG_LOG"); log != "" {
-			captionReadInFreshProcess(t, folder, video, log)
-			return
+	t.Run("a caption read resolves the source but never opens the media", func(t *testing.T) {
+		// A file that is no video fails any call that opens it.
+		video := filepath.Join(folder, "broken.mp4")
+		write(t, video, "\x00\x00\x00\x18ftypisom\x00\x00\x02\x00isomiso2 and no more")
+		write(t, filepath.Join(folder, "broken.srt"), "1\n00:00:00,000 --> 00:00:02,000\nRed &amp; green\n\n2\n00:00:02,000 --> 00:00:04,000\nBlue then yellow\n")
+		s := testSettings(t)
+		s.MediaRoots = []string{folder}
+		result, err := watch(newCall(t, s, "test"), WatchArgs{Source: video, Language: "auto", Detail: "full"})
+		if err != nil {
+			t.Fatal(err)
 		}
-		if runtime.GOOS == "windows" {
-			t.Skip("the stand-in ffmpeg is a shell script")
-		}
-		log := filepath.Join(tempDir(t), "ffmpeg.log")
-		cmd := exec.Command(os.Args[0], "-test.run=^TestSidecars$/^a_caption_read_resolves_the_source_but_never_starts_ffmpeg$", "-test.v")
-		cmd.Env = append(os.Environ(), "RUSTLE_TEST_FFMPEG_LOG="+log)
-		out, err := cmd.CombinedOutput()
-		if err != nil || !strings.Contains(string(out), "--- PASS: TestSidecars/a_caption_read") {
-			t.Fatalf("the read in a fresh process: %v\n%s", err, out)
-		}
-		if started, err := os.ReadFile(log); err == nil {
-			t.Errorf("ffmpeg or ffprobe started: %s", started)
-		}
+		equal(t, result.Content, []rustle.Block{rustle.TextBlock("0:00 Red & green Blue then yellow")})
+		equal(t, metaField(result.Meta, "captions"), any("sidecar"))
 	})
-}
-
-// captionReadInFreshProcess reads a sidecar through the whole operation, with settings
-// whose ffmpeg and ffprobe are a stand-in that logs each start to log.
-func captionReadInFreshProcess(t *testing.T, folder, video, log string) {
-	standIn := filepath.Join(tempDir(t), "ffmpeg")
-	if err := os.WriteFile(standIn, []byte("#!/bin/sh\necho \"$0 $@\" >> '"+log+"'\nexit 1\n"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	sidecar := filepath.Join(folder, "talk.srt")
-	write(t, sidecar, "1\n00:00:00,000 --> 00:00:02,000\nRed &amp; green\n\n2\n00:00:02,000 --> 00:00:04,000\nBlue then yellow\n")
-	s := testSettings(t)
-	s.MediaRoots, s.FFmpeg, s.FFprobe = []string{folder}, standIn, standIn
-	result, err := watch(newCall(t, s, "test"), WatchArgs{Source: video, Language: "auto", Detail: "full"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	equal(t, result.Content, []rustle.Block{rustle.TextBlock("0:00 Red & green Blue then yellow")})
-	equal(t, metaField(result.Meta, "captions"), any("sidecar"))
-	// Whether or not the read located them, any decode in this process starts the stand-in.
-	if tools, err := media.ToolsFor(s); err != nil || tools.FFmpeg != standIn || tools.FFprobe != standIn {
-		t.Errorf("located %+v, %v; want the stand-in", tools, err)
-	}
 }
 
 func TestDigest(t *testing.T) {

@@ -101,37 +101,29 @@ func Probed(c *rustle.Call, record *rustle.Record) (*rustle.Record, error) {
 	if record.Input == "" {
 		return nil, rustle.Fail("This source has no media to decode.", "UNSUPPORTED_MEDIA", "Pass a video or audio source.")
 	}
-	var info *media.Probe
-	if record.Kind == "local" {
-		info = media.ProbeHeader(record.Input)
-	}
-	if info == nil {
-		var err error
-		if info, err = media.ProbeInput(c.Ctx, record.Input, c.Settings); err != nil {
-			return nil, err
-		}
+	info, err := media.Describe(c.Ctx, record.Input)
+	if err != nil {
+		return nil, err
 	}
 	probed := record.Copy()
-	probed.Duration, probed.Origin = info.Duration, info.Start
+	probed.Duration = info.Duration
 	probed.HasVideo, probed.HasAudio = rustle.Bool(info.HasVideo), rustle.Bool(info.HasAudio)
 	probed.Width, probed.Height, probed.FPS = info.Width, info.Height, info.FPS
 	rustle.SaveRecord(probed, c.Cache)
 	return probed, nil
 }
 
-// Input is what ffmpeg should open for a span of a track.
+// Input is what to open for a span of a track.
 type Input struct {
 	Input string
-	// Start is the format start time of Input.
-	Start float64
-	// Offset is the timeline time of the input's first timestamp.
+	// Offset is the timeline time of the input's first frame.
 	Offset float64
 	// Size is the picture's size when it isn't the record's: a YouTube sheet window is a
 	// smaller format than the one the record describes.
 	Size [2]int
 }
 
-// MediaInput is what ffmpeg should open for [start, end] of a track: "video", "audio", or
+// MediaInput is what to open for [start, end] of a track: "video", "audio", or
 // "sheet", video for contact sheets, which on YouTube is a smaller format.
 func MediaInput(c *rustle.Call, record *rustle.Record, track string, start, end float64) (Input, error) {
 	if track != "audio" && record.HasVideo != nil && !*record.HasVideo {
@@ -145,14 +137,11 @@ func MediaInput(c *rustle.Call, record *rustle.Record, track string, start, end 
 		if err != nil {
 			return Input{}, err
 		}
-		// A window is a fragmented MP4 whose boxes say what ffprobe would; WebM windows are probed.
-		info := media.FragmentProbe(window.Input)
-		if info == nil {
-			if info, err = media.ProbeInput(c.Ctx, window.Input, c.Settings); err != nil {
-				return Input{}, err
-			}
+		info, err := media.Describe(c.Ctx, window.Input)
+		if err != nil {
+			return Input{}, err
 		}
-		return Input{Input: window.Input, Start: info.Start, Offset: window.Offset, Size: [2]int{info.Width, info.Height}}, nil
+		return Input{Input: window.Input, Offset: window.Offset, Size: [2]int{info.Width, info.Height}}, nil
 	}
-	return Input{Input: record.Input, Start: record.Origin}, nil
+	return Input{Input: record.Input}, nil
 }

@@ -103,7 +103,7 @@ func contentType(ctx context.Context, rawURL string) (string, error) {
 	return "", nil
 }
 
-// ClassifyURL says whether a URL is media ffmpeg can open directly ("media"), an HLS
+// ClassifyURL says whether a URL is media Rustle can open directly ("media"), an HLS
 // playlist ("hls"), or a page to scan ("page").
 func ClassifyURL(ctx context.Context, rawURL string) (string, error) {
 	if known := mediaKind(rawURL); known != "" {

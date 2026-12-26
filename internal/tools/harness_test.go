@@ -57,7 +57,7 @@ func blocks(t *testing.T, s *session, name string, args map[string]any) []block 
 
 func TestEveryHarnessGetsTheSameResultsInsideEveryHarnessLimit(t *testing.T) {
 	settings := testSettings(t)
-	needFFmpeg(t, settings)
+	needFFmpeg(t)
 	inspection := testmedia.Inspection()
 	settings.MediaRoots = append(settings.MediaRoots, rustle.Real(filepath.Dir(inspection)))
 	t.Cleanup(rustle.FlushRecords)

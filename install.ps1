@@ -38,7 +38,4 @@ try {
 }
 Write-Host "Installed rustle-mcp $(& $exe --version) to $exe"
 
-if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
-    Write-Host 'Frames need ffmpeg (winget install ffmpeg); transcripts and search work without it.'
-}
 & $exe setup @args

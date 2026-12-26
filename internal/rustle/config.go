@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
-	"time"
 )
 
 type Settings struct {
@@ -15,14 +14,11 @@ type Settings struct {
 	CacheBytes int64
 	// MediaRoots are the folders local files may come from; empty turns local files off.
 	MediaRoots []string
-	Timeout    time.Duration
 	// TranscriptChars is transcript characters per call, under the size at which Claude Code
 	// spills output to a file.
 	TranscriptChars int
-	// Workers is concurrent ffmpeg processes.
+	// Workers is how many decoders run at once.
 	Workers int
-	FFmpeg  string
-	FFprobe string
 	Debug   bool
 	// Backup is another Rustle server's address, in another region, which makes the calls
 	// YouTube refuses this one.
@@ -134,11 +130,6 @@ func LoadSettings(env Env) (*Settings, error) {
 		return nil, err
 	}
 	s.CacheBytes = int64(cacheMB * 1024 * 1024)
-	timeout, err := number("TIMEOUT", 120)
-	if err != nil {
-		return nil, err
-	}
-	s.Timeout = time.Duration(timeout * float64(time.Second))
 	chars, err := number("TRANSCRIPT_CHARS", 45000)
 	if err != nil {
 		return nil, err
@@ -149,8 +140,6 @@ func LoadSettings(env Env) (*Settings, error) {
 		return nil, err
 	}
 	s.Workers = max(1, int(Round(workers)))
-	s.FFmpeg, _ = env("RUSTLE_FFMPEG")
-	s.FFprobe, _ = env("RUSTLE_FFPROBE")
 	debug, _ := env("RUSTLE_DEBUG")
 	s.Debug = debug == "1"
 	s.Backup, _ = env("RUSTLE_BACKUP")

@@ -14,7 +14,6 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/vibeslop/rustle-mcp/v2/internal/proc"
 	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 	"github.com/vibeslop/rustle-mcp/v2/internal/testmedia"
 )
@@ -40,8 +39,8 @@ type fixtures struct {
 
 func ffmpeg(t *testing.T, args ...string) {
 	t.Helper()
-	path := proc.Which("ffmpeg")
-	if path == "" {
+	path, err := exec.LookPath("ffmpeg")
+	if err != nil {
 		t.Skip("needs ffmpeg")
 	}
 	if out, err := exec.Command(path, append([]string{"-v", "error"}, args...)...).CombinedOutput(); err != nil {

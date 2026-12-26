@@ -35,7 +35,7 @@ func chosenItag(formats []Format, track string) int {
 }
 
 func TestFormatChoice(t *testing.T) {
-	t.Run("video choice: sharpest up to 1080p, fewest bytes among fast codecs, AV1 last", func(t *testing.T) {
+	t.Run("video choice: sharpest up to 1080p, in H.264 where there is one", func(t *testing.T) {
 		formats := formatsOf(t,
 			adaptive(313, `video/webm; codecs="vp9"`, M{"width": 3840, "height": 2160, "bitrate": 17e6}),
 			adaptive(137, `video/mp4; codecs="avc1.640028"`, M{"width": 1920, "height": 1080, "bitrate": 4e6}),
@@ -43,17 +43,18 @@ func TestFormatChoice(t *testing.T) {
 			adaptive(399, `video/mp4; codecs="av01.0.08M.08"`, M{"width": 1920, "height": 1080, "bitrate": 1e6}),
 			adaptive(136, `video/mp4; codecs="avc1.4d401f"`, M{"width": 1280, "height": 720, "bitrate": 1e6}),
 		)
-		if itag := chosenItag(formats, "video"); itag != 248 {
-			t.Errorf("chose %d, want 248", itag)
+		if itag := chosenItag(formats, "video"); itag != 137 {
+			t.Errorf("chose %d, want 137", itag)
 		}
-		var without248 []Format
+		// Without H.264 the sharpest up to 1080p wins, and AV1 comes last among equals.
+		var others []Format
 		for _, f := range formats {
-			if f.Itag != 248 {
-				without248 = append(without248, f)
+			if codecRank(f.Codecs) > 0 {
+				others = append(others, f)
 			}
 		}
-		if itag := chosenItag(without248, "video"); itag != 137 {
-			t.Errorf("without 248 chose %d, want 137", itag)
+		if itag := chosenItag(others, "video"); itag != 248 {
+			t.Errorf("without H.264 chose %d, want 248", itag)
 		}
 		// Portrait: the short side decides, so 1080x1920 is "1080p".
 		portrait := formatsOf(t,
@@ -73,7 +74,7 @@ func TestFormatChoice(t *testing.T) {
 		}
 	})
 
-	t.Run("sheet choice: the smallest fast format of at least 480p, else the video choice", func(t *testing.T) {
+	t.Run("sheet choice: the smallest H.264 format of at least 480p, else the video choice", func(t *testing.T) {
 		formats := formatsOf(t,
 			adaptive(248, `video/webm; codecs="vp9"`, M{"width": 1920, "height": 1080, "bitrate": 2e6}),
 			adaptive(244, `video/webm; codecs="vp9"`, M{"width": 854, "height": 480, "bitrate": 5e5}),
@@ -81,8 +82,8 @@ func TestFormatChoice(t *testing.T) {
 			adaptive(134, `video/mp4; codecs="avc1.4d401e"`, M{"width": 640, "height": 360, "bitrate": 3e5}),
 			adaptive(397, `video/mp4; codecs="av01.0.04M.08"`, M{"width": 854, "height": 480, "bitrate": 2e5}),
 		)
-		if itag := chosenItag(formats, "sheet"); itag != 244 {
-			t.Errorf("chose %d, want 244", itag)
+		if itag := chosenItag(formats, "sheet"); itag != 135 {
+			t.Errorf("chose %d, want 135", itag)
 		}
 		small := formatsOf(t, adaptive(134, `video/mp4; codecs="avc1.4d401e"`, M{"width": 640, "height": 360}))
 		if itag := chosenItag(small, "sheet"); itag != 134 {
@@ -90,7 +91,7 @@ func TestFormatChoice(t *testing.T) {
 		}
 	})
 
-	t.Run("audio choice: the original track, Opus before AAC, never DRC or auto-dubs", func(t *testing.T) {
+	t.Run("audio choice: the original track, AAC before Opus, never DRC or auto-dubs", func(t *testing.T) {
 		original := M{"audioTrack": M{"id": "en-US.4", "audioIsDefault": true}}
 		dub := M{"audioTrack": M{"id": "de-DE.10", "audioIsDefault": false, "isAutoDubbed": true}}
 		formats := formatsOf(t,
@@ -104,8 +105,8 @@ func TestFormatChoice(t *testing.T) {
 		if chosen == nil {
 			t.Fatal("no audio chosen")
 		}
-		if chosen.Itag != 251 || chosen.Bitrate != 112_000 {
-			t.Errorf("chose %d at %v b/s, want 251 at 112000", chosen.Itag, chosen.Bitrate)
+		if chosen.Itag != 140 || chosen.Bitrate != 130_000 {
+			t.Errorf("chose %d at %v b/s, want 140 at 130000", chosen.Itag, chosen.Bitrate)
 		}
 		equal(t, chosen.Audio, &AudioTraits{Original: true, DRC: false, Dubbed: false}, "audio traits")
 	})

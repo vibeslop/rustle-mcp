@@ -17,9 +17,10 @@ import (
 
 var YouTubeHosts = setOf("youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be", "www.youtube-nocookie.com")
 
-var AudioSuffixes = setOf(".wav", ".mp3", ".m4a", ".aac", ".flac", ".ogg", ".oga", ".opus", ".aif", ".aiff")
+var AudioSuffixes = setOf(".wav", ".mp3", ".m4a", ".aac", ".flac", ".ogg", ".oga", ".opus", ".aif", ".aiff", ".mp2", ".ac3", ".eac3", ".au", ".caf")
 
-var VideoSuffixes = setOf(".mp4", ".webm", ".mov", ".mkv", ".m4v", ".avi", ".ogv", ".mpeg", ".mpg", ".ts", ".m3u8")
+var VideoSuffixes = setOf(".mp4", ".webm", ".mov", ".mkv", ".m4v", ".avi", ".ogv", ".mpeg", ".mpg", ".vob", ".ts", ".mts", ".m2ts",
+	".3gp", ".flv", ".gif", ".m3u8")
 
 func setOf(items ...string) map[string]bool {
 	set := make(map[string]bool, len(items))
@@ -74,8 +75,20 @@ func Sniff(data []byte) string {
 			return "wav"
 		}
 	}
+	if ascii(0, 4) == "GIF8" {
+		return "gif"
+	}
+	if ascii(0, 4) == "FLV\x01" {
+		return "flv"
+	}
 	if ascii(0, 4) == "FORM" && (ascii(8, 12) == "AIFF" || ascii(8, 12) == "AIFC") {
 		return "aiff"
+	}
+	if ascii(0, 4) == ".snd" {
+		return "au"
+	}
+	if ascii(0, 4) == "caff" {
+		return "caf"
 	}
 	if ascii(0, 4) == "OggS" {
 		return "ogg"
@@ -87,13 +100,17 @@ func Sniff(data []byte) string {
 	if at(0) == 0xff && bits(1)&0xf6 == 0xf0 {
 		return "aac"
 	}
+	if at(0) == 0x0b && at(1) == 0x77 {
+		return "ac3"
+	}
 	if ascii(0, 3) == "ID3" || at(0) == 0xff && bits(1)&0xe0 == 0xe0 {
 		return "mp3"
 	}
 	if at(0) == 0 && at(1) == 0 && at(2) == 1 && at(3) == 0xba {
 		return "mpeg"
 	}
-	if at(0) == 0x47 && len(data) > 188 && data[188] == 0x47 {
+	// Cameras and Blu-rays put four bytes ahead of each packet.
+	if at(0) == 0x47 && at(188) == 0x47 || at(4) == 0x47 && at(196) == 0x47 {
 		return "mpegts"
 	}
 	return ""
@@ -266,7 +283,7 @@ func AssertMediaFile(path string) (string, error) {
 	format := Sniff(head)
 	if format == "" {
 		return "", rustle.Fail(fmt.Sprintf("%s is not a video or audio file.", DisplayPath(path)), "UNSUPPORTED_MEDIA",
-			"Pass a video or audio file (MP4, MOV, WebM, MKV, AVI, MPEG-TS, MP3, M4A, AAC, WAV, FLAC, Ogg). An .srt or .vtt file is read through the media file it sits next to.")
+			"Pass a video or audio file (MP4, MOV, WebM, MKV, AVI, FLV, GIF, MPEG, MP3, M4A, AAC, WAV, FLAC, Ogg). An .srt or .vtt file is read through the media file it sits next to.")
 	}
 	return format, nil
 }

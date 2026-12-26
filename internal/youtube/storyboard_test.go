@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vibeslop/rustle-mcp/v2/internal/media"
+	"github.com/vibeslop/rustle-mcp/v2/internal/imaging"
 	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 )
 
@@ -65,15 +65,6 @@ func TestStoryboards(t *testing.T) {
 		}
 		if k := FrameIndex(level, 1e9, 0); k != 154 {
 			t.Errorf("frame %d past the end of an unknown duration, want 154", k)
-		}
-	})
-
-	t.Run("PPM output is read with its size", func(t *testing.T) {
-		rgb := []byte{1, 2, 3, 4, 5, 6}
-		width, height, pixels, ok := ReadPPM(append([]byte("P6\n2 1\n255\n"), rgb...))
-		equal(t, []any{width, height, pixels, ok}, []any{2, 1, rgb, true}, "PPM")
-		if _, _, _, ok := ReadPPM([]byte("P6\n2 2\n255\n\x00")); ok {
-			t.Error("a short PPM was read")
 		}
 	})
 
@@ -190,9 +181,6 @@ func TestStoryboards(t *testing.T) {
 
 	t.Run("frames are cut from decoded sheets at their own times", func(t *testing.T) {
 		c := newCall(t)
-		if _, err := media.ToolsFor(c.Settings); err != nil {
-			t.Skip("ffmpeg not installed")
-		}
 		// 11 frames of 30x20, 3x3 per sheet: M0 is full, M1 holds the last two and is cropped to them.
 		color := func(k int) [3]int { return [3]int{k * 20, 250 - k*20, 40} }
 		makeSheet := func(first, count int) []byte {
@@ -207,11 +195,7 @@ func TestStoryboards(t *testing.T) {
 					}
 				}
 			}
-			jpeg, err := media.EncodeJPEGWithFFmpeg(c.Ctx, rgb, cols*30, rows*20, c.Settings, 1)
-			if err != nil {
-				t.Fatal(err)
-			}
-			return jpeg
+			return imaging.EncodeSharpJPEG(rgb, cols*30, rows*20, 95)
 		}
 		sheets := [][]byte{makeSheet(0, 9), makeSheet(9, 2)}
 		spec := "https://i.ytimg.com/sb/x/storyboard3_L$L/$N.jpg?sqp=a|30#20#11#3#3#5000#M$M#rs$abc"

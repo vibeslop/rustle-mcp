@@ -1,6 +1,8 @@
 package tools_test
 
 import (
+	"encoding/binary"
+	"errors"
 	"math"
 	"os"
 	"path/filepath"
@@ -314,8 +316,9 @@ func TestWatchVideo(t *testing.T) {
 			return media.Label(media.Cell{First: n, Last: n, From: listed[n-1], To: listed[n-1]})
 		}
 		// Frames at about 0, 13, 27 and 40 s: green is said after the second, blue after the
-		// third, and nothing after the fourth, which the text leaves out.
-		want := strings.Join([]string{label(1), "0:01 Red comes first.", label(2), "0:16 Then green.", label(3), "0:31 Blue comes last."}, "\n")
+		// third, and nothing after the fourth, which the text leaves out. The fixture's tone is
+		// heard throughout, and listed once, where it starts.
+		want := strings.Join([]string{label(1), "[tone 0:00-0:40 440Hz]", "0:01 Red comes first.", label(2), "0:16 Then green.", label(3), "0:31 Blue comes last."}, "\n")
 		if got := result.Content[1].Text; got != want {
 			t.Errorf("text\n%s\nwant\n%s", got, want)
 		}
@@ -410,8 +413,102 @@ func TestWatchVideo(t *testing.T) {
 		}
 	})
 
+	t.Run("an audio-only source without captions says what is heard", func(t *testing.T) {
+		result, call := watch(t, "claude-code", tools.WatchArgs{Source: fx.beep, Frames: 12, Detail: "digest"})
+		if len(result.Content) != 1 || result.Content[0].Text != "[beep 0:03.00 1000Hz right]" {
+			t.Errorf("content %+v, want the beep at 3 s", result.Content)
+		}
+		if notes := strings.Join(call.Notes.List(), "\n"); !strings.Contains(notes, "no frames") || !strings.Contains(notes, "no speech") {
+			t.Errorf("notes %q", notes)
+		}
+	})
+
+	t.Run("a long recording is heard ten minutes at a time", func(t *testing.T) {
+		// The beep's file played at a sixth of its speed, then silence: eleven minutes.
+		wav, err := os.ReadFile(fx.beep)
+		if err != nil {
+			t.Fatal(err)
+		}
+		const rate, size = 8000, 660 * 8000 * 4
+		binary.LittleEndian.PutUint32(wav[4:], 36+size)
+		binary.LittleEndian.PutUint32(wav[24:], rate)
+		binary.LittleEndian.PutUint32(wav[28:], rate*4)
+		binary.LittleEndian.PutUint32(wav[40:], size)
+		podcast := filepath.Join(fx.dir, "podcast.wav")
+		if err := errors.Join(os.WriteFile(podcast, wav, 0o644), os.Truncate(podcast, 44+size)); err != nil {
+			t.Fatal(err)
+		}
+		result, _ := watch(t, "claude-code", tools.WatchArgs{Source: podcast, Frames: 12, Detail: "digest"})
+		if len(result.Content) != 1 || !strings.Contains(result.Content[0].Text, " 0:18.0") {
+			t.Errorf("content %+v, want the tone at 18 s", result.Content)
+		}
+		fields(t, result.Meta, map[string]string{"span": "[0,600]", "next_start_seconds": "600"})
+	})
+
+	t.Run("a query finds sounds as well as words", func(t *testing.T) {
+		result, _ := watch(t, "claude-code", tools.WatchArgs{Source: fx.long, Frames: 12, Query: "siren|tone", Language: "auto"})
+		if len(result.Content) != 2 || !strings.Contains(result.Content[1].Text, "[tone 0:00") {
+			t.Errorf("content %+v", result.Content)
+		}
+		fields(t, result.Meta, map[string]string{"matches": "1"})
+	})
+
+	t.Run("a query finds sounds in a recording with no pictures too", func(t *testing.T) {
+		result, _ := watch(t, "claude-code", tools.WatchArgs{Source: fx.beep, Frames: 12, Query: "siren|beep", Language: "auto"})
+		if len(result.Content) != 1 || !strings.Contains(result.Content[0].Text, "[beep 0:03") || strings.Contains(result.Content[0].Text, "Nothing said") {
+			t.Errorf("content %+v", result.Content)
+		}
+		fields(t, result.Meta, map[string]string{"matches": "1"})
+		result, _ = watch(t, "claude-code", tools.WatchArgs{Source: fx.beep, Frames: 12, Query: "dog", Language: "auto"})
+		if len(result.Content) != 1 || !strings.Contains(result.Content[0].Text, "Nothing said mentions") {
+			t.Errorf("content %+v", result.Content)
+		}
+	})
+
+	t.Run("sounds without a name are described, and messages read", func(t *testing.T) {
+		const rate = 16000
+		samples := make([]int16, 16*rate)
+		play := func(at, length float64, pitches ...func(float64) float64) {
+			phase := make([]float64, len(pitches))
+			for i := range int(length * rate) {
+				v := 0.0
+				for k, hz := range pitches {
+					phase[k] += 2 * math.Pi * hz(float64(i)/rate) / rate
+					v += math.Sin(phase[k])
+				}
+				samples[int(at*rate)+i] += int16(4000 * v)
+			}
+		}
+		at := func(hz float64) func(float64) float64 { return func(float64) float64 { return hz } }
+		play(1, 0.15, at(697), at(1209))
+		play(1.4, 0.15, at(697), at(1336))
+		play(1.8, 0.15, at(697), at(1477))
+		play(5, 8, func(t float64) float64 { return 300 * math.Pow(10, t/8) })
+		header := make([]byte, 44)
+		copy(header, "RIFF    WAVEfmt ")
+		binary.LittleEndian.PutUint32(header[4:], uint32(36+2*len(samples)))
+		for i, v := range []uint32{16, 1 | 1<<16, rate, rate * 2, 2 | 16<<16} {
+			binary.LittleEndian.PutUint32(header[16+4*i:], v)
+		}
+		copy(header[36:], "data")
+		binary.LittleEndian.PutUint32(header[40:], uint32(2*len(samples)))
+		wav, err := binary.Append(header, binary.LittleEndian, samples)
+		path := filepath.Join(fx.dir, "signals.wav")
+		if err := errors.Join(err, os.WriteFile(path, wav, 0o644)); err != nil {
+			t.Fatal(err)
+		}
+		result, _ := watch(t, "claude-code", tools.WatchArgs{Source: path, Frames: 12, Detail: "digest"})
+		if len(result.Content) != 1 {
+			t.Fatalf("content %+v", result.Content)
+		}
+		text := result.Content[0].Text
+		if !strings.Contains(text, `[phone keys "123" 0:01.0`) || strings.Count(text, " rising 300-") != 1 {
+			t.Errorf("heard %q", text)
+		}
+	})
+
 	t.Run("an audio-only source with nothing else to show is refused with a next step", func(t *testing.T) {
-		_, watchErr := tools.Default.Watch(fx.call(t, "claude-code"), tools.WatchArgs{Source: fx.beep, Frames: 12})
+		_, watchErr := tools.Default.Watch(fx.call(t, "claude-code"), tools.WatchArgs{Source: fx.beep, Frames: 12, Detail: "none"})
 		_, frameErr := tools.Default.Frame(fx.call(t, "claude-code"), tools.FrameArgs{Source: fx.beep, At: 1})
 		for _, err := range []error{watchErr, frameErr} {
 			failure, ok := rustle.AsError(err)

@@ -12,7 +12,6 @@ import (
 
 	"github.com/vibeslop/rustle-mcp/v2/internal/imaging"
 	"github.com/vibeslop/rustle-mcp/v2/internal/media"
-	"github.com/vibeslop/rustle-mcp/v2/internal/proc"
 	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 	"github.com/vibeslop/rustle-mcp/v2/internal/tools"
 )
@@ -116,7 +115,7 @@ func TestInspectFrame(t *testing.T) {
 		small := pixels(t, native.Content[0])
 		big := pixels(t, zoomed.Content[0])
 		// Back to source size, the enlarged crop matches the source pixels.
-		scale := exec.Command(proc.Which("ffmpeg"), "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", fmt.Sprintf("%dx%d", big.width, big.height), "-i", "pipe:0",
+		scale := exec.Command("ffmpeg", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", fmt.Sprintf("%dx%d", big.width, big.height), "-i", "pipe:0",
 			"-vf", fmt.Sprintf("scale=%d:%d:flags=area", small.width, small.height), "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1")
 		scale.Stdin = bytes.NewReader(big.rgb)
 		back, err := scale.Output()

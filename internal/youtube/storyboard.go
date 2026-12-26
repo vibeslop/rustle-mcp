@@ -1,7 +1,11 @@
 package youtube
 
 import (
+	"bytes"
 	"encoding/json"
+	stdimage "image"
+	"image/draw"
+	"image/jpeg"
 	"math"
 	"regexp"
 	"sort"
@@ -13,7 +17,6 @@ import (
 	"github.com/vibeslop/rustle-mcp/v2/internal/fetch"
 	"github.com/vibeslop/rustle-mcp/v2/internal/jsonv"
 	"github.com/vibeslop/rustle-mcp/v2/internal/media"
-	"github.com/vibeslop/rustle-mcp/v2/internal/proc"
 	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 )
 
@@ -242,28 +245,13 @@ func StoryboardInfo(c *rustle.Call, record *rustle.Record) (*Storyboard, error) 
 	return nil, nil
 }
 
-var ppmHeader = regexp.MustCompile(`^P6\s+(\d+)\s+(\d+)\s+255\s`)
-
-// ReadPPM reads the packed RGB of a PPM (P6, 8-bit) image.
-func ReadPPM(data []byte) (width, height int, rgb []byte, ok bool) {
-	m := ppmHeader.FindSubmatch(data[:min(len(data), 64)])
-	if m == nil {
-		return 0, 0, nil, false
-	}
-	width, _ = strconv.Atoi(string(m[1]))
-	height, _ = strconv.Atoi(string(m[2]))
-	rgb = data[len(m[0]):]
-	return width, height, rgb, len(rgb) == width*height*3
-}
-
 type sheetImage struct {
 	width, height int
 	rgb           []byte
 }
 
-// sheet decodes one storyboard sheet. Sheets are WebP behind a .jpg name, and the last
-// one of a level is cropped to the frames it holds, so ffmpeg decodes whatever arrives
-// to PPM, whose header carries the size.
+// sheet decodes one storyboard sheet. The last one of a level is cropped to the frames it
+// holds.
 func sheet(c *rustle.Call, record *rustle.Record, base string, level *Level, index int) (*sheetImage, error) {
 	name := "storyboard-L" + strconv.Itoa(level.Index) + "-" + strconv.Itoa(index) + ".img"
 	image := c.Cache.Read(record.Key, name)
@@ -275,21 +263,16 @@ func sheet(c *rustle.Call, record *rustle.Record, base string, level *Level, ind
 		image = response.Body
 		_, _ = c.Cache.Write(record.Key, name, image)
 	}
-	tools, err := media.ToolsFor(c.Settings)
-	if err != nil {
-		return nil, err
-	}
-	args := []string{"-hide_banner", "-nostdin", "-loglevel", "error", "-i", "pipe:0", "-frames:v", "1", "-c:v", "ppm", "-f", "image2pipe", "pipe:1"}
-	result, err := proc.Use(media.Decoders(c.Settings), c.Ctx, func() (proc.Result, error) {
-		return proc.Run(c.Ctx, tools.FFmpeg, args, proc.Options{Input: image, Timeout: 30 * time.Second, MaxBytes: 64 << 20})
-	})
-	if err != nil {
-		return nil, err
-	}
-	if result.Code == 0 {
-		if width, height, rgb, ok := ReadPPM(result.Stdout); ok {
-			return &sheetImage{width, height, rgb}, nil
+	decoded, err := jpeg.Decode(bytes.NewReader(image))
+	if err == nil {
+		size := decoded.Bounds()
+		rgba := stdimage.NewRGBA(size)
+		draw.Draw(rgba, size, decoded, size.Min, draw.Src)
+		s := &sheetImage{size.Dx(), size.Dy(), make([]byte, 0, size.Dx()*size.Dy()*3)}
+		for i := 0; i+3 < len(rgba.Pix); i += 4 {
+			s.rgb = append(s.rgb, rgba.Pix[i:i+3]...)
 		}
+		return s, nil
 	}
 	return nil, rustle.Fail("A YouTube storyboard image could not be decoded.", "DECODE_FAILED", "Retry. Frames decoded from the video itself still work.")
 }

@@ -16,7 +16,6 @@ import (
 
 	"github.com/vibeslop/rustle-mcp/v2/internal/fetch"
 	"github.com/vibeslop/rustle-mcp/v2/internal/media"
-	"github.com/vibeslop/rustle-mcp/v2/internal/proc"
 	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 )
 
@@ -206,16 +205,14 @@ func windows(t *testing.T, c *rustle.Call, record *rustle.Record, times ...float
 
 func TestYouTubeWindows(t *testing.T) {
 	c := newCall(t)
-	tools, err := media.ToolsFor(c.Settings)
+	ffmpeg, err := exec.LookPath("ffmpeg")
 	if err != nil {
 		t.Skip("needs ffmpeg with libx264 and libopus")
 	}
-	video, audio, ok := dashFixtures(tools.FFmpeg, t.TempDir())
+	video, audio, ok := dashFixtures(ffmpeg, t.TempDir())
 	if !ok {
 		t.Skip("needs ffmpeg with libx264 and libopus")
 	}
-	// Frame decodes leave warm ffmpeg processes waiting on links in a temp folder.
-	t.Cleanup(proc.Cleanup)
 	format := func(itag int, file []byte, mimeType string, extra M) M {
 		initEnd, indexEnd := dashRanges(t, file, strings.Contains(mimeType, "mp4"))
 		return merge(M{
@@ -233,13 +230,7 @@ func TestYouTubeWindows(t *testing.T) {
 
 	decodeAt := func(t *testing.T, w *Window, at float64) float64 {
 		t.Helper()
-		info, err := media.ProbeInput(c.Ctx, w.Input, c.Settings)
-		if err != nil {
-			t.Fatal(err)
-		}
-		frame, err := media.DecodeFrame(c.Ctx, w.Input, media.FrameRequest{
-			At: at, Native: [2]int{320, 180}, Size: [2]int{320, 180}, FPS: 25, Start: info.Start, Offset: w.Offset,
-		}, c.Settings)
+		frame, err := media.FrameAt(c.Ctx, &media.Input{Input: w.Input, Offset: w.Offset, Native: [2]int{320, 180}, FPS: 25}, at, [2]int{320, 180}, nil, c.Settings)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -295,13 +286,6 @@ func TestYouTubeWindows(t *testing.T) {
 		}
 		if window.Offset > 12 || window.Offset < 5 {
 			t.Errorf("offset %v", window.Offset)
-		}
-		info, err := media.ProbeInput(c.Ctx, window.Input, c.Settings)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if math.Abs(info.Start-window.Offset) >= 0.01 {
-			t.Errorf("file starts at %v, offset %v", info.Start, window.Offset)
 		}
 		if n := len(pcm.Channels[0]); n < 7*16000 {
 			t.Errorf("%d samples, want 8 s of them", n)

@@ -1,5 +1,5 @@
 // Smoke checks the built server against YouTube, which changes without notice: every tool
-// once, through stdio as a client calls it, with a fresh cache. Needs the network and ffmpeg.
+// once, through stdio as a client calls it, with a fresh cache. Needs the network.
 //
 //	go run ./scripts/smoke
 //

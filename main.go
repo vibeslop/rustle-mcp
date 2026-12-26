@@ -1,4 +1,4 @@
-// Rustle is an MCP server that lets agents read videos: transcripts and frames from
+// Rustle is an MCP server that lets agents watch and hear videos: transcripts and frames from
 // YouTube, web pages, media URLs and local files. It runs over stdio next to the
 // agent, or over HTTP when hosted.
 package main
@@ -17,8 +17,6 @@ import (
 	"time"
 
 	"github.com/vibeslop/rustle-mcp/v2/internal/mcp"
-	"github.com/vibeslop/rustle-mcp/v2/internal/media"
-	"github.com/vibeslop/rustle-mcp/v2/internal/proc"
 	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 	"github.com/vibeslop/rustle-mcp/v2/internal/tools"
 	"github.com/vibeslop/rustle-mcp/v2/internal/youtube"
@@ -41,7 +39,7 @@ func versionString() string {
 	return "dev"
 }
 
-const help = `rustle-mcp %s: MCP server that lets AI agents read videos.
+const help = `rustle-mcp %s: MCP server that lets AI agents watch and hear videos.
 
   rustle-mcp                     serve MCP over stdio
   rustle-mcp deploy              put Rustle on Vercel for agents that can't start a local
@@ -118,8 +116,6 @@ func main() {
 	if !hosted {
 		go func() {
 			<-ctx.Done()
-			// Killed by the client: the link folder of waiting decoders goes with the server.
-			proc.Cleanup()
 			os.Exit(0)
 		}()
 	}
@@ -137,11 +133,6 @@ func main() {
 			_, _ = youtube.VisitorData(call, false)
 		}()
 	}
-	// A client starts its servers before the agent's first call, so the server gets
-	// ready for it meanwhile: a few decoders load ffmpeg's libraries and wait (see proc's
-	// warm.go).
-	go media.PrewarmDecoders(settings)
-
 	if hosted {
 		err = serveHTTP(ctx, server, token)
 	} else {
@@ -151,7 +142,6 @@ func main() {
 		fmt.Fprintf(os.Stderr, "rustle: %v\n", err)
 	}
 	closeTunnel()
-	proc.Cleanup()
 }
 
 // serveHTTP serves MCP on $PORT, the port hosting platforms assign, until ctx ends; calls

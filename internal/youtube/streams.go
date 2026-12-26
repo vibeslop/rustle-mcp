@@ -127,17 +127,12 @@ func number(text string) float64 {
 	return rustle.Number(text)
 }
 
-var (
-	fastCodec = regexp.MustCompile(`^(avc1|vp9|vp09\.00)`)
-	vpCodec   = regexp.MustCompile(`^vp`)
-)
-
-// codecRank: H.264 and 8-bit VP9 decode fast; HDR VP9 needs tone mapping; AV1 decodes slowest.
+// codecRank: YouTube offers every video in H.264, which decodes fastest.
 func codecRank(codecs string) int {
 	switch {
-	case fastCodec.MatchString(codecs):
+	case strings.HasPrefix(codecs, "avc1"):
 		return 0
-	case vpCodec.MatchString(codecs):
+	case strings.HasPrefix(codecs, "vp"):
 		return 1
 	}
 	return 2
@@ -151,10 +146,10 @@ const sheetSide = 480
 
 // ChooseFormat picks the format to read a track from. Video: the sharpest format whose
 // short side is at most 1080 px (frames are fitted to 2000 px, so more is waste), in a
-// codec ffmpeg decodes quickly, and of those the fewest bytes, since the download dominates
-// a cold frame (VP9 is often half of H.264). AV1 only when nothing else exists. Sheet: of
+// codec Rustle decodes quickly, and of those the fewest bytes, since the download dominates
+// a cold frame. AV1 only when nothing else exists. Sheet: of
 // those codecs, the smallest format of at least sheetSide, else what video would pick.
-// Audio: the original track at its best Opus or AAC bitrate, never an auto-dub or the
+// Audio: the original track at its best AAC bitrate, never an auto-dub or the
 // loudness-normalized (DRC) copy.
 func ChooseFormat(formats []Format, track string) *Format {
 	if track == "video" || track == "sheet" {
@@ -163,13 +158,13 @@ func ChooseFormat(formats []Format, track string) *Format {
 		for _, f := range formats {
 			if f.Audio == nil && f.Width > 0 && f.Height > 0 {
 				video = append(video, f)
-				fast = fast || codecRank(f.Codecs) < 2
+				fast = fast || codecRank(f.Codecs) == 0
 			}
 		}
 		if fast {
 			var kept []Format
 			for _, f := range video {
-				if codecRank(f.Codecs) < 2 {
+				if codecRank(f.Codecs) == 0 {
 					kept = append(kept, f)
 				}
 			}
@@ -225,7 +220,6 @@ func ChooseFormat(formats []Format, track string) *Format {
 		})
 		return &pool[0]
 	}
-	// Opus at 110-160 kb/s outranks AAC at 128 kb/s, so codec comes before bitrate.
 	var audio []Format
 	for _, f := range formats {
 		if f.Audio != nil {
@@ -247,8 +241,8 @@ func ChooseFormat(formats []Format, track string) *Format {
 			s += 2
 		}
 		switch {
-		case strings.HasPrefix(f.Codecs, "opus"):
 		case strings.HasPrefix(f.Codecs, "mp4a"):
+		case strings.HasPrefix(f.Codecs, "opus"):
 			s++
 		default:
 			s += 16

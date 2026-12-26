@@ -31,7 +31,7 @@ func frame(c *rustle.Call, args FrameArgs) (*rustle.Result, error) {
 		return nil, rustle.NoVideoTrack(record.Title)
 	}
 	key := RecentKey(record, sourceless(args, func(a *FrameArgs) { a.Source = "" }), c)
-	if cached := recentFrames.Get(key, c); cached != nil {
+	if cached, _ := recentFrames.Get(key, c); cached != nil {
 		return cached, nil
 	}
 	noted := c.Notes.Len()
@@ -39,7 +39,7 @@ func frame(c *rustle.Call, args FrameArgs) (*rustle.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	recentFrames.Set(key, result, c.Notes.Since(noted))
+	recentFrames.Set(key, result, c.Notes.Since(noted), nil)
 	return result, nil
 }
 
@@ -67,20 +67,14 @@ func inspect(c *rustle.Call, record *rustle.Record, args FrameArgs) (*rustle.Res
 	if err != nil {
 		return nil, err
 	}
-	src := &media.Input{Input: input.Input, Start: input.Start, Offset: input.Offset, Native: native, FPS: record.FPS, Duration: duration}
-	// ffmpeg decodes and Rustle encodes: its own PNG encoder takes three times as long on
-	// a 1080p frame and writes a larger file, and the pixels serve the JPEG too, should
-	// the PNG be too large.
-	decoded, err := media.FrameAt(c.Ctx, src, at, size, args.Crop, true, c.Settings)
+	src := &media.Input{Input: input.Input, Offset: input.Offset, Native: native, FPS: record.FPS}
+	decoded, err := media.FrameAt(c.Ctx, src, at, size, args.Crop, c.Settings)
 	if err != nil {
 		return nil, err
 	}
 	data, mimeType := imaging.EncodePNG(decoded.RGB, decoded.Width, decoded.Height, 3, 6), "image/png"
 	if len(data) > pngLimit {
-		if data, err = media.EncodeJPEGWithFFmpeg(c.Ctx, decoded.RGB, decoded.Width, decoded.Height, c.Settings, 2); err != nil {
-			return nil, err
-		}
-		mimeType = "image/jpeg"
+		data, mimeType = imaging.EncodeSharpJPEG(decoded.RGB, decoded.Width, decoded.Height, 95), "image/jpeg"
 		c.Notes.Add("PNG over 3.5 MB, which Claude Code would re-encode, sent as high-quality JPEG. Pass a crop for lossless detail")
 	}
 	scale := float64(size[0]) / float64(w)

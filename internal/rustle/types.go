@@ -118,9 +118,7 @@ type Record struct {
 	FPS      float64 `json:"fps,omitempty"`
 	HasVideo *bool   `json:"hasVideo,omitempty"`
 	HasAudio *bool   `json:"hasAudio,omitempty"`
-	// Origin is the format start time of Input; reported times are relative to it.
-	Origin float64 `json:"origin,omitempty"`
-	// Input is what ffmpeg opens for url and local sources: a path or an http(s) URL.
+	// Input is what is opened for url and local sources: a path or an http(s) URL.
 	Input string `json:"input,omitempty"`
 	HLS   bool   `json:"hls,omitempty"`
 	// PageURL is the page a video was discovered on.

@@ -196,7 +196,7 @@ func TestAssertMediaFile(t *testing.T) {
 			continue
 		}
 		wantError(t, err, "UNSUPPORTED_MEDIA", DisplayPath(path)+" is not a video or audio file.",
-			"Pass a video or audio file (MP4, MOV, WebM, MKV, AVI, MPEG-TS, MP3, M4A, AAC, WAV, FLAC, Ogg). An .srt or .vtt file is read through the media file it sits next to.")
+			"Pass a video or audio file (MP4, MOV, WebM, MKV, AVI, FLV, GIF, MPEG, MP3, M4A, AAC, WAV, FLAC, Ogg). An .srt or .vtt file is read through the media file it sits next to.")
 	}
 	missing := filepath.Join(dir, "gone.mp4")
 	_, err := AssertMediaFile(missing)

@@ -244,7 +244,7 @@ func realFrames(c *rustle.Call, record *rustle.Record, p *Plan, size [2]int, cro
 		// of 320x180, which saves a 40-80 ms decoder per inspected time, but 30 ms for 48
 		// frames of 640x360. Above 100 fps two frames would share a listed time.
 		full := crop == nil && len(p.Times)*native[0]*native[1] <= keepPixels && max(native[0], native[1]) <= rustle.FrameEdge && frameStep(record) > 0.0102
-		src := &media.Input{Input: input.Input, Start: input.Start, Offset: input.Offset, Native: native, FPS: record.FPS, Duration: record.Duration, Full: full, Crop: crop}
+		src := &media.Input{Input: input.Input, Offset: input.Offset, Native: native, FPS: record.FPS, Full: full, Crop: crop}
 		sampled, err := media.Sample(c.Ctx, src, p.Times, size, options)
 		if err != nil {
 			return nil, err
@@ -271,7 +271,7 @@ func realFrames(c *rustle.Call, record *rustle.Record, p *Plan, size [2]int, cro
 		if input.Size[0] > 0 && input.Size[1] > 0 {
 			picture = input.Size
 		}
-		src := &media.Input{Input: input.Input, Start: input.Start, Offset: input.Offset, Native: picture, FPS: record.FPS, Duration: record.Duration, Crop: crop, Window: true}
+		src := &media.Input{Input: input.Input, Offset: input.Offset, Native: picture, FPS: record.FPS, Crop: crop}
 		sampled, err := media.Sample(c.Ctx, src, times, size, options)
 		return frames(sampled), err
 	})
@@ -314,6 +314,7 @@ type Recent struct {
 
 type recentEntry struct {
 	result *rustle.Result
+	motion []change
 	notes  []string
 	bytes  int
 }
@@ -324,20 +325,20 @@ func NewRecent(budget int) *Recent {
 
 // RecentKey keys a result by the source's record and the other arguments.
 func RecentKey(record *rustle.Record, args any, c *rustle.Call) string {
-	data, _ := json.Marshal([]any{record.Key, args})
+	data, _ := json.Marshal([]any{record.Key, mediaRevision(record), args})
 	return string(data)
 }
 
-func (r *Recent) Get(key string, c *rustle.Call) *rustle.Result {
+func (r *Recent) Get(key string, c *rustle.Call) (*rustle.Result, []change) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	hit := r.entries[key]
 	if hit == nil {
-		return nil
+		return nil, nil
 	}
 	r.touch(key)
 	c.Notes.Add(hit.notes...)
-	return hit.result.Clone()
+	return hit.result.Clone(), hit.motion
 }
 
 func (r *Recent) touch(key string) {
@@ -350,8 +351,8 @@ func (r *Recent) touch(key string) {
 	r.order = append(r.order, key)
 }
 
-func (r *Recent) Set(key string, result *rustle.Result, notes []string) {
-	bytes := 0
+func (r *Recent) Set(key string, result *rustle.Result, notes []string, motion []change) {
+	bytes := len(motion) * 32
 	for _, b := range result.Content {
 		bytes += b.Size()
 	}
@@ -363,7 +364,7 @@ func (r *Recent) Set(key string, result *rustle.Result, notes []string) {
 	if old := r.entries[key]; old != nil {
 		r.bytes -= old.bytes
 	}
-	r.entries[key] = &recentEntry{result: result.Clone(), notes: notes, bytes: bytes}
+	r.entries[key] = &recentEntry{result: result.Clone(), motion: motion, notes: notes, bytes: bytes}
 	r.touch(key)
 	r.bytes += bytes
 	for r.bytes > r.budget && len(r.order) > 0 {
@@ -396,7 +397,7 @@ func beside[T any](c *rustle.Call, work func(*rustle.Call) (T, error)) <-chan ou
 	go func() {
 		own := *c
 		own.Notes = &rustle.Notes{}
-		value, err := work(&own)
+		value, err := rustle.Try(func() (T, error) { return work(&own) })
 		done <- outcome[T]{value, err, own.Notes.List()}
 	}()
 	return done
@@ -427,9 +428,13 @@ func watch(c *rustle.Call, args WatchArgs) (*rustle.Result, error) {
 	read := func(c *rustle.Call, record *rustle.Record, reading TranscriptArgs) (*spoken, error) {
 		return speak(c, record, reading, func(track rustle.Caption) (string, error) { return youtube.CaptionText(c, record, track) })
 	}
-	// A reading alone needs no media, so it never starts ffprobe or ffmpeg.
+	// With frames=0, read captions first and decode audio only for transcription.
 	if args.Frames == 0 {
 		said, err := read(c, resolved, reading)
+		if byEar(c, err, 0, args.Query != "") {
+			reading.Transcribe = true
+			said, err = read(c, resolved, reading)
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -460,9 +465,11 @@ func watch(c *rustle.Call, args WatchArgs) (*rustle.Result, error) {
 			// A failed read fails for any span; its notes were about the span it read.
 			if got.err != nil {
 				got.notes = nil
-				return got
-			}
-			if reading.Start == from && reach(reading.End, record.Duration) == reach(&to, record.Duration) && len(breaks) == 0 {
+				if !byEar(c, got.err, to-from, args.Query != "") {
+					return got
+				}
+				reading.Transcribe, final.Transcribe = true, true
+			} else if reading.Start == from && reach(reading.End, record.Duration) == reach(&to, record.Duration) && len(breaks) == 0 {
 				return got
 			}
 		}
@@ -471,6 +478,8 @@ func watch(c *rustle.Call, args WatchArgs) (*rustle.Result, error) {
 
 	showing := args.Frames > 0 && record.Video()
 	var said outcome[*spoken]
+	// found are the sounds a query names.
+	var found outcome[[]sound]
 	var plan *Plan
 	if showing && args.Query == "" {
 		if plan, err = MakePlan(record, args, c.Notes); err != nil {
@@ -481,22 +490,84 @@ func watch(c *rustle.Call, args WatchArgs) (*rustle.Result, error) {
 		if err != nil {
 			return nil, err
 		}
+		// A long recording without captions, a podcast mostly, is heard from its start for as
+		// long as one call can. It was refused once, for having no frames to show.
+		longest := float64(listenSeconds)
+		if args.Query != "" {
+			longest = searchSeconds
+		}
+		if wantSpeech && end-start > longest {
+			captioned := false
+			if early != nil {
+				got := <-early
+				captioned = got.err == nil
+				back := make(chan outcome[*spoken], 1)
+				back <- got
+				early = back
+			}
+			if !captioned {
+				end = start + longest
+			}
+		}
 		plan = &Plan{Start: start, End: end, Covered: end}
 		// The frames go where the query is said, so the speech comes first.
 		if showing {
+			var ears *ears
+			if record.Audio() && end-start <= listenSeconds {
+				ears = hear(c, record, start, end)
+			}
 			said = speech(start, end, nil)
-			plan = atMatches(record, plan, said.value, args.Frames, c.Notes)
+			if ears != nil {
+				found = <-ears.sounds
+				found.value = matching(found.value, args.Query)
+			}
+			plan = atMatches(record, plan, besideWords(said.value, found.value, end, 0), args.Frames, c.Notes)
 		}
 	}
 	// The parts get copies: the plan may change once the speech is read.
 	crop := args.Crop
+	var motion []change // each show finishes before the plan can change
 	show := func(plan Plan) <-chan outcome[*rustle.Result] {
+		motion = nil
 		if !showing || len(plan.Times) == 0 {
 			return nil
 		}
-		return beside(c, func(c *rustle.Call) (*rustle.Result, error) { return look(c, record, &plan, crop) })
+		return beside(c, func(c *rustle.Call) (*rustle.Result, error) { return look(c, record, &plan, crop, &motion) })
+	}
+	// A search has heard already, to know where its frames go.
+	var hearing *ears
+	var moments []float64
+	if wantSpeech && args.Query == "" && record.Audio() && plan.Covered-plan.Start <= listenSeconds {
+		hearing = hear(c, record, plan.Start, plan.Covered)
+		if showing && plan.FPS > 0 {
+			moments = <-hearing.moments
+			plan = plan.toward(moments, frameStep(record))
+		}
+	}
+	// A search of a recording with no pictures has no frames to place, so it hears here.
+	if args.Query != "" && args.Frames > 0 && !showing && record.Audio() && plan.Covered-plan.Start <= listenSeconds {
+		hearing = hear(c, record, plan.Start, plan.Covered)
 	}
 	pictures := show(*plan)
+	// Without captions the words come from the sound, which takes longer than the frames, so
+	// it starts beside them. The reading laid out under the frames then finds it in the cache.
+	if early != nil && args.Query == "" {
+		captions, from, to := early, plan.Start, plan.Covered
+		ahead := make(chan outcome[*spoken], 1)
+		early = ahead
+		go func() {
+			got := <-captions
+			if own := *c; got.err != nil {
+				own.Notes = &rustle.Notes{}
+				if byEar(&own, got.err, to-from, false) {
+					final := reading
+					final.Start, final.End, final.Transcribe = from, &to, true
+					_, _ = rustle.Try(func() (*spoken, error) { return read(&own, record, final) })
+				}
+			}
+			ahead <- got
+		}()
+	}
 	hint := ""
 	switch {
 	case showing && plan.FPS > 0 && args.End == nil:
@@ -520,13 +591,24 @@ func watch(c *rustle.Call, args WatchArgs) (*rustle.Result, error) {
 			if plan, err = MakePlan(record, args, &rustle.Notes{}); err != nil {
 				return nil, err
 			}
+			plan = plan.toward(moments, frameStep(record))
 			shown = <-show(*plan)
 			said = speech(plan.Start, plan.Covered, breaks(shown.value))
 		}
 	}
 	c.Notes.Add(shown.notes...)
 	c.Notes.Add(said.notes...)
-	result, err := present(c, record, plan, args, shown, said)
+	heard := found
+	if hearing != nil {
+		heard = <-hearing.sounds
+		if args.Query != "" {
+			heard.value = matching(heard.value, args.Query)
+		}
+	}
+	if hearing != nil && args.Query == "" && shown.err == nil && shown.value != nil && heard.err == nil {
+		heard.value = append(heard.value, coincidence(hearing.groups, motion, frameStep(record), crop != nil)...)
+	}
+	result, err := present(c, record, plan, args, shown, said, heard)
 	if err == nil && hint != "" {
 		result.Meta.Set("hint", hint)
 	}
@@ -575,10 +657,11 @@ func inParts(start, length float64) string {
 
 // present lays out what the parts of a watch delivered, or fails with the first part's
 // error when none did.
-func present(c *rustle.Call, record *rustle.Record, plan *Plan, args WatchArgs, shown outcome[*rustle.Result], said outcome[*spoken]) (*rustle.Result, error) {
-	errs := []error{shown.err, said.err}
+func present(c *rustle.Call, record *rustle.Record, plan *Plan, args WatchArgs, shown outcome[*rustle.Result], said outcome[*spoken], heard outcome[[]sound]) (*rustle.Result, error) {
+	errs := []error{shown.err, said.err, heard.err}
+	// That there is no picture explains an empty result only when nothing else does.
 	if args.Frames > 0 && !record.Video() {
-		errs[0] = rustle.NoVideoTrack(record.Title)
+		errs = append(errs, rustle.NoVideoTrack(record.Title))
 	}
 	for _, err := range errs {
 		if err == nil {
@@ -593,7 +676,7 @@ func present(c *rustle.Call, record *rustle.Record, plan *Plan, args WatchArgs, 
 			return nil, err
 		}
 	}
-	if shown.value == nil && said.value == nil {
+	if shown.value == nil && said.value == nil && len(heard.value) == 0 {
 		for _, err := range errs {
 			if err != nil {
 				return nil, err
@@ -610,6 +693,12 @@ func present(c *rustle.Call, record *rustle.Record, plan *Plan, args WatchArgs, 
 			note += " transcribe=true transcribes it."
 		}
 		c.Notes.Add(note)
+	}
+	if failure, ok := rustle.AsError(heard.err); ok {
+		c.Notes.Add("no sounds: " + failure.Message)
+	}
+	if unnamed(heard.value, plan.Covered) {
+		c.Notes.Add("some sounds are described, not named: work out what made them from pitch, pattern, pictures and words, and say if unsure")
 	}
 
 	meta := rustle.NewObj()
@@ -637,17 +726,23 @@ func present(c *rustle.Call, record *rustle.Record, plan *Plan, args WatchArgs, 
 			}
 		}
 	}
+	if args.Query != "" && len(heard.value) > 0 {
+		words, _ := meta.Get("matches")
+		n, _ := words.(int)
+		meta.Set("matches", n+len(heard.value))
+	}
+	timeline := besideWords(said.value, heard.value, plan.Covered, frameStep(record))
 	var content []rustle.Block
 	switch {
-	case shown.value != nil && said.value != nil && len(said.value.lines) > 0:
-		content = interleave(shown.value, said.value)
+	case shown.value != nil && len(timeline.lines) > 0:
+		content = interleave(shown.value, timeline)
 	case shown.value != nil:
 		content = append(content, shown.value.Content...)
 		if said.value != nil {
-			content = append(content, rustle.TextBlock(said.value.text()))
+			content = append(content, rustle.TextBlock(timeline.text()))
 		}
-	case said.value != nil:
-		content = append(content, rustle.TextBlock(said.value.text()))
+	default:
+		content = append(content, rustle.TextBlock(timeline.text()))
 	}
 	return &rustle.Result{Meta: meta, Content: content}, nil
 }
@@ -745,21 +840,22 @@ func cellsOf(meta *rustle.Obj) []media.Cell {
 }
 
 // look is the contact sheets of a plan; a repeated call is answered from memory.
-func look(c *rustle.Call, record *rustle.Record, p *Plan, crop *[4]float64) (*rustle.Result, error) {
+func look(c *rustle.Call, record *rustle.Record, p *Plan, crop *[4]float64, motion *[]change) (*rustle.Result, error) {
 	key := RecentKey(record, []any{p, crop}, c)
-	if cached := recentSheets.Get(key, c); cached != nil {
+	if cached, measured := recentSheets.Get(key, c); cached != nil {
+		*motion = measured
 		return cached, nil
 	}
 	noted := c.Notes.Len()
-	result, err := sheets(c, record, p, crop)
+	result, err := sheets(c, record, p, crop, motion)
 	if err != nil {
 		return nil, err
 	}
-	recentSheets.Set(key, result, c.Notes.Since(noted))
+	recentSheets.Set(key, result, c.Notes.Since(noted), *motion)
 	return result, nil
 }
 
-func sheets(c *rustle.Call, record *rustle.Record, p *Plan, crop *[4]float64) (*rustle.Result, error) {
+func sheets(c *rustle.Call, record *rustle.Record, p *Plan, crop *[4]float64, motion *[]change) (*rustle.Result, error) {
 	native := [2]int{record.Width, record.Height}
 	var region *[2]int
 	if crop != nil {
@@ -804,6 +900,9 @@ func sheets(c *rustle.Call, record *rustle.Record, p *Plan, crop *[4]float64) (*
 		c.Notes.Add(fmt.Sprintf("the span holds %d distinct frames, not %d", len(frames), len(p.Times)))
 	}
 
+	if preview == nil && !p.Exact && record.Audio() {
+		*motion = changes(frames)
+	}
 	cells, cell := media.Group(frames), size
 	// A crop asks for detail, so its cells aren't shrunk for showing little of it.
 	if region == nil {

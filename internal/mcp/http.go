@@ -25,6 +25,15 @@ const ForwardedHeader = "X-Rustle-Forwarded"
 
 type forwardedKey struct{}
 
+type sessionKey struct{}
+
+// Session distinguishes a local stdio connection from an HTTP request with
+// or without a session. Only the former two can build a history across calls.
+func Session(ctx context.Context) (string, bool) {
+	id, remote := ctx.Value(sessionKey{}).(string)
+	return id, remote
+}
+
 // Forwarded is true in a call another Rustle server passed on.
 func Forwarded(ctx context.Context) bool { return ctx.Value(forwardedKey{}) != nil }
 
@@ -93,7 +102,7 @@ func (s *Server) Handler(token string) http.Handler {
 			line = reply(m.ID, result)
 		case "tools/call":
 			// The call also ends when the client hangs up.
-			ctx := r.Context()
+			ctx := context.WithValue(r.Context(), sessionKey{}, session)
 			if r.Header.Get(ForwardedHeader) != "" {
 				ctx = context.WithValue(ctx, forwardedKey{}, true)
 			}

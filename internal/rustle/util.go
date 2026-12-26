@@ -32,9 +32,6 @@ func MS(v float64) float64 { return Round(v*1000) / 1000 }
 // Short prints 12.5 as "12.5" and 3 as "3"; at most three decimals.
 func Short(v float64) string { return NumString(MS(v)) }
 
-// Fixed writes v with a fixed number of decimals, as ffmpeg's options take times.
-func Fixed(v float64, decimals int) string { return strconv.FormatFloat(v, 'f', decimals, 64) }
-
 // Clock is m:ss, or h:mm:ss from one hour, as transcripts print time.
 func Clock(seconds float64) string {
 	total := int64(math.Floor(math.Max(0, seconds)))
