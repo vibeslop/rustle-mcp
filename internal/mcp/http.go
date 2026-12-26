@@ -158,7 +158,7 @@ func (s *Server) setup(w http.ResponseWriter, r *http.Request) {
 	}
 	url := scheme + "://" + r.Host + "/mcp/YOUR_TOKEN"
 	steps := [][2]string{
-		{"claude.ai: Settings, Connectors, Add custom connector, with No sign-in", url},
+		{"On claude.ai, open Connectors, choose Add custom connector, paste the full address, and select No sign-in", url},
 		{"Claude Code", "claude mcp add --transport http rustle " + url},
 		{"Codex", "codex mcp add rustle --url " + url},
 		{"Cursor, in mcp.json", `"rustle": {"url": "` + url + `"}`},

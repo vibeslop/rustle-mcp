@@ -29,15 +29,15 @@ var (
 	vercelConfig []byte
 )
 
-const deployHelp = `rustle-mcp deploy: put Rustle on Vercel, for agents that can't start a local program.
+const deployHelp = `rustle-mcp deploy
 
-Logs in to Vercel if needed, deploys a server and a backup in another region with one
-private address, checks that YouTube answers them, and prints the address to give your
-clients. Both run this version of rustle-mcp: after updating it, run this again to
-update them; the address stays the same.
+Run Rustle on Vercel with a backup in another region. The command checks YouTube
+access and prints the private address for your clients. From a Rustle checkout,
+it builds the checkout. Elsewhere, a release binary deploys its own version.
+Run deploy again after updating.
 
   --name NAME      Vercel project name (default rustle-mcp)
-  --region REGION  Vercel region (default fra1, Frankfurt); a backup goes to another
+  --region REGION  Primary Vercel region (default fra1, Frankfurt)
 `
 
 // deploy puts Rustle on Vercel, the host it can set up alone: Vercel's CLI logs in and
@@ -167,7 +167,7 @@ func deployTo(name, region string, out io.Writer) error {
 
   %s
 
-claude.ai: Settings, Connectors, Add custom connector; paste the address, with No sign-in.
+On claude.ai, open Connectors, choose Add custom connector, paste the full address, and select No sign-in.
 Claude Code: claude mcp add --transport http rustle %s
 Codex: codex mcp add rustle --url %s
 Cursor, in mcp.json: "rustle": {"url": "%s"}

@@ -21,11 +21,11 @@ import (
 	"github.com/vibeslop/rustle-mcp/v2/internal/fetch"
 )
 
-const updateHelp = `rustle-mcp update [version]: replace this binary with a release.
+const updateHelp = `rustle-mcp update [version]
 
-Downloads the latest release, or the version given (2.0.0), for this platform, checks
-it against the release's checksums and puts it where this binary is. Clients keep the
-server they started until they restart it. Nothing updates on its own.
+Download the latest release or the version you specify. Rustle checks the
+download against the release checksums before replacing this executable.
+Restart the server in your client to use the new version.
 `
 
 // releases is where install.sh, install.ps1 and update download from.

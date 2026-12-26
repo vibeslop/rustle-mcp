@@ -34,7 +34,7 @@ const (
 	serverSchema = "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json"
 	// manifestVersion is the MCPB manifest format (github.com/modelcontextprotocol/mcpb).
 	manifestVersion = "0.4"
-	summary         = "Watch video and hear speech and sounds from YouTube, web pages, media URLs and local files."
+	summary         = "Watch videos, listen to audio, and find the frames that match a phrase or sound."
 )
 
 // platforms are the release's targets, in the order the workflow builds them.

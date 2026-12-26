@@ -1,6 +1,5 @@
-// Rustle is an MCP server that lets agents watch and hear videos: transcripts and frames from
-// YouTube, web pages, media URLs and local files. It runs over stdio next to the
-// agent, or over HTTP when hosted.
+// Rustle lets AI agents watch videos and listen to audio over MCP. Agents can
+// search speech and sounds, then inspect the matching frames.
 package main
 
 import (
@@ -39,16 +38,20 @@ func versionString() string {
 	return "dev"
 }
 
-const help = `rustle-mcp %s: MCP server that lets AI agents watch and hear videos.
+const help = `rustle-mcp %s
+
+Rustle lets AI agents watch videos and listen to audio over MCP. Agents can
+search speech and sounds, then inspect the matching frames.
 
   rustle-mcp                     serve MCP over stdio
+  rustle-mcp --version           print the installed version
   rustle-mcp --licenses          read the third-party notices
   rustle-mcp deploy              put Rustle on Vercel for agents that can't start a local
                                  program, such as claude.ai, and print its address
   rustle-mcp http                serve MCP over HTTP on $PORT (default 8080), for hosting;
                                  requests carry RUSTLE_TOKEN, as /mcp/<token> or a bearer token
-  rustle-mcp warp                register a free Cloudflare WARP device and print its
-                                 WireGuard profile, for WIREGUARD_CONFIG on a hosted server
+  rustle-mcp warp                register a Cloudflare WARP device and print its
+                                 WireGuard profile for WIREGUARD_CONFIG
   rustle-mcp setup [client...]   add Rustle to the clients named (claude, codex, cursor,
                                  antigravity), or to those installed: ticked in a list at a
                                  terminal, all of them in a script; json prints the config

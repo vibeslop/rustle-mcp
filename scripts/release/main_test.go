@@ -78,8 +78,8 @@ func TestPackWritesABundlePerPlatformAndServerJSON(t *testing.T) {
 		t.Fatal(err)
 	}
 	var server struct {
-		Name, Version string
-		Packages      []struct {
+		Name, Version, Description string
+		Packages                   []struct {
 			RegistryType, Identifier, FileSha256 string
 			Transport                            struct{ Type string }
 		}
@@ -90,6 +90,9 @@ func TestPackWritesABundlePerPlatformAndServerJSON(t *testing.T) {
 	}
 	if err := json.Unmarshal(data, &server); err != nil {
 		t.Fatal(err)
+	}
+	if server.Description == "" || server.Description != summary {
+		t.Fatalf("server.json description %q", server.Description)
 	}
 	if server.Name != "io.github.vibeslop/rustle-mcp" || server.Version != "2.0.0" || len(server.Packages) != len(platforms) {
 		t.Fatalf("server.json %s", data)
@@ -120,8 +123,8 @@ func TestPackWritesABundlePerPlatformAndServerJSON(t *testing.T) {
 			t.Fatalf("%s: LICENSE = %q, %v", file, notices, err)
 		}
 		var manifest struct {
-			Version string
-			Server  struct {
+			Version, Description string
+			Server               struct {
 				EntryPoint string                   `json:"entry_point"`
 				MCPConfig  struct{ Command string } `json:"mcp_config"`
 			}
@@ -141,7 +144,8 @@ func TestPackWritesABundlePerPlatformAndServerJSON(t *testing.T) {
 			t.Errorf("%s holds %q", file, got)
 		}
 		platform := map[string]string{"darwin": "darwin", "linux": "linux", "windows": "win32"}[p.goos]
-		if manifest.Version != "2.0.0" || manifest.Server.MCPConfig.Command != "${__dirname}/"+manifest.Server.EntryPoint ||
+		if manifest.Version != "2.0.0" || manifest.Description != server.Description ||
+			manifest.Server.MCPConfig.Command != "${__dirname}/"+manifest.Server.EntryPoint ||
 			len(manifest.Compatibility.Platforms) != 1 || manifest.Compatibility.Platforms[0] != platform || len(manifest.Tools) != 3 {
 			t.Errorf("%s: manifest %+v", file, manifest)
 		}
