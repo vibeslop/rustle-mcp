@@ -1,0 +1,122 @@
+#include "textflag.h"
+
+// func depthwise(count, taps int, offsets *int, x, weights, y *float32)
+TEXT ·depthwise(SB), NOSPLIT, $0-48
+	MOVD count+0(FP), R0
+	MOVD taps+8(FP), R1
+	MOVD offsets+16(FP), R2
+	MOVD x+24(FP), R3
+	MOVD weights+32(FP), R4
+	MOVD y+40(FP), R5
+
+lane:
+	VEOR V0.B16, V0.B16, V0.B16
+	VEOR V1.B16, V1.B16, V1.B16
+	VEOR V2.B16, V2.B16, V2.B16
+	VEOR V3.B16, V3.B16, V3.B16
+	MOVD R1, R6
+	MOVD R2, R7
+
+tap:
+	MOVD.P 8(R7), R8
+	ADD    R8<<2, R3, R8
+	VLD1   (R8), [V4.S4, V5.S4, V6.S4, V7.S4]
+	VLD1.P 64(R4), [V16.S4, V17.S4, V18.S4, V19.S4]
+	VFMLA  V4.S4, V16.S4, V0.S4
+	VFMLA  V5.S4, V17.S4, V1.S4
+	VFMLA  V6.S4, V18.S4, V2.S4
+	VFMLA  V7.S4, V19.S4, V3.S4
+	SUBS   $1, R6
+	BNE    tap
+
+	VST1.P [V0.S4, V1.S4, V2.S4, V3.S4], 64(R5)
+	ADD    $64, R3
+	SUBS   $1, R0
+	BNE    lane
+	RET
+
+// func relu(count int, x, bias *float32)
+TEXT ·relu(SB), NOSPLIT, $0-24
+	MOVD count+0(FP), R0
+	MOVD x+8(FP), R1
+	MOVD bias+16(FP), R2
+	VEOR V31.B16, V31.B16, V31.B16
+
+loop:
+	VLD1   (R1), [V0.S4, V1.S4, V2.S4, V3.S4]
+	VLD1.P 64(R2), [V4.S4, V5.S4, V6.S4, V7.S4]
+	VFADD  V4.S4, V0.S4, V0.S4
+	VFADD  V5.S4, V1.S4, V1.S4
+	VFADD  V6.S4, V2.S4, V2.S4
+	VFADD  V7.S4, V3.S4, V3.S4
+	VFMAX  V31.S4, V0.S4, V0.S4
+	VFMAX  V31.S4, V1.S4, V1.S4
+	VFMAX  V31.S4, V2.S4, V2.S4
+	VFMAX  V31.S4, V3.S4, V3.S4
+	VST1.P [V0.S4, V1.S4, V2.S4, V3.S4], 64(R1)
+	SUBS   $1, R0
+	BNE    loop
+	RET
+
+// func swish(count int, x, bias *float32)
+TEXT ·swish(SB), NOSPLIT, $0-24
+	MOVD  count+0(FP), R0
+	MOVD  x+8(FP), R1
+	MOVD  bias+16(FP), R2
+	VEOR  V31.B16, V31.B16, V31.B16
+	FMOVS $3.0, F30
+	VDUP  V30.S[0], V30.S4
+	FMOVS $6.0, F29
+	VDUP  V29.S[0], V29.S4
+	MOVD  $0x3e2aaaab, R3             // 1/6
+	VDUP  R3, V28.S4
+
+loop:
+	VLD1   (R1), [V0.S4, V1.S4, V2.S4, V3.S4]
+	VLD1.P 64(R2), [V4.S4, V5.S4, V6.S4, V7.S4]
+	VFADD  V4.S4, V0.S4, V0.S4
+	VFADD  V5.S4, V1.S4, V1.S4
+	VFADD  V6.S4, V2.S4, V2.S4
+	VFADD  V7.S4, V3.S4, V3.S4
+	VFADD  V30.S4, V0.S4, V4.S4
+	VFADD  V30.S4, V1.S4, V5.S4
+	VFADD  V30.S4, V2.S4, V6.S4
+	VFADD  V30.S4, V3.S4, V7.S4
+	VFMAX  V31.S4, V4.S4, V4.S4
+	VFMAX  V31.S4, V5.S4, V5.S4
+	VFMAX  V31.S4, V6.S4, V6.S4
+	VFMAX  V31.S4, V7.S4, V7.S4
+	VFMIN  V29.S4, V4.S4, V4.S4
+	VFMIN  V29.S4, V5.S4, V5.S4
+	VFMIN  V29.S4, V6.S4, V6.S4
+	VFMIN  V29.S4, V7.S4, V7.S4
+	VFMUL  V28.S4, V4.S4, V4.S4
+	VFMUL  V28.S4, V5.S4, V5.S4
+	VFMUL  V28.S4, V6.S4, V6.S4
+	VFMUL  V28.S4, V7.S4, V7.S4
+	VFMUL  V4.S4, V0.S4, V0.S4
+	VFMUL  V5.S4, V1.S4, V1.S4
+	VFMUL  V6.S4, V2.S4, V2.S4
+	VFMUL  V7.S4, V3.S4, V3.S4
+	VST1.P [V0.S4, V1.S4, V2.S4, V3.S4], 64(R1)
+	SUBS   $1, R0
+	BNE    loop
+	RET
+
+// func add(count int, x, y *float32)
+TEXT ·add(SB), NOSPLIT, $0-24
+	MOVD count+0(FP), R0
+	MOVD x+8(FP), R1
+	MOVD y+16(FP), R2
+
+loop:
+	VLD1   (R1), [V0.S4, V1.S4, V2.S4, V3.S4]
+	VLD1.P 64(R2), [V4.S4, V5.S4, V6.S4, V7.S4]
+	VFADD  V4.S4, V0.S4, V0.S4
+	VFADD  V5.S4, V1.S4, V1.S4
+	VFADD  V6.S4, V2.S4, V2.S4
+	VFADD  V7.S4, V3.S4, V3.S4
+	VST1.P [V0.S4, V1.S4, V2.S4, V3.S4], 64(R1)
+	SUBS   $1, R0
+	BNE    loop
+	RET

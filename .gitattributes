@@ -1,0 +1,3 @@
+*.bin binary
+internal/hearing/weights/*.txt text eol=lf
+internal/hearing/weights/SHA256SUMS text eol=lf

@@ -1,0 +1,1156 @@
+speech | kind | 0.713 | 0.802 |
+whispering | kind | 0.505 | 0.525 |
+shouting | kind | 0.748 | 0.93 |
+screaming | kind | 0.751 | 0.877 |
+laughter | kind | 0.879 | 0.949 |
+crying | kind | 0.707 | 0.93 |
+sigh | kind | 0.65 | 0.93 |
+singing | kind | 0.724 | 0.913 |
+groan | kind | 0.512 | 0.93 |
+whistling | kind | 0.799 | 0.881 |
+breathing | kind | 0.543 | 0.93 |
+snoring | kind | 0.65 | 0.93 |
+cough | kind | 0.316 | 0.544 |
+sneeze | kind | 0.65 | 0.93 |
+sniffing | kind | 0.199 | 0.93 |
+footsteps | kind | 0.699 | 0.847 |
+chewing | kind | 0.635 | 0.791 |
+gargling | kind | 0.65 | 0.93 |
+burp | kind | 0.581 | 0.732 |
+fart | kind | 0.763 | 0.783 |
+stomach rumble | kind | 0.65 | 0.93 |
+finger snapping | kind | 0.227 | 0.399 |
+heartbeat | kind | 0.318 | 0.593 |
+applause | kind | 0.676 | 0.885 |
+cheering | kind | 0.763 | 0.93 |
+crowd | kind | 0.779 | 0.883 |
+children playing | kind | 0.405 | 0.559 |
+animal | kind | 0.722 | 0.889 |
+dog | kind | 0.509 | 0.804 |
+cat | kind | 0.546 | 0.788 |
+horse | kind | 0.409 | 0.857 |
+cow | kind | 0.509 | 0.882 |
+pig | kind | 0.65 | 0.93 |
+goat or sheep | kind | 0.65 | 0.93 |
+chicken | kind | 0.82 | 0.84 |
+duck or goose | kind | 0.802 | 0.8220000000000001 |
+roar | kind | 0.741 | 0.907 |
+bird | kind | 0.758 | 0.91 |
+rodent | kind | 0.65 | 0.93 |
+insect | kind | 0.612 | 0.852 |
+frog | kind | 0.65 | 0.93 |
+snake | kind | 0.375 | 0.503 |
+whale | kind | 0.65 | 0.93 |
+music | kind | 0.716 | 0.874 |
+bell | kind | 0.681 | 0.911 |
+bicycle bell | kind | 0.65 | 0.93 |
+wind | kind | 0.52 | 0.762 |
+thunder | kind | 0.385 | 0.832 |
+water | kind | 0.666 | 0.825 |
+rain | kind | 0.431 | 0.667 |
+waves | kind | 0.605 | 0.92 |
+steam | kind | 0.65 | 0.93 |
+dripping | kind | 0.65 | 0.93 |
+splash | kind | 0.65 | 0.93 |
+spray | kind | 0.65 | 0.93 |
+boiling | kind | 0.197 | 0.93 |
+toilet flush | kind | 0.404 | 0.73 |
+fire | kind | 0.51 | 0.93 |
+vehicle | kind | 0.767 | 0.893 |
+boat | kind | 0.599 | 0.867 |
+car horn | kind | 0.906 | 0.93 |
+car alarm | kind | 0.65 | 0.93 |
+tire squeal | kind | 0.65 | 0.93 |
+air brake | kind | 0.65 | 0.93 |
+reversing beeps | kind | 0.65 | 0.93 |
+siren | kind | 0.775 | 0.949 |
+motorcycle | kind | 0.871 | 0.93 |
+train | kind | 0.788 | 0.869 |
+train horn | kind | 0.65 | 0.93 |
+aircraft | kind | 0.862 | 0.93 |
+helicopter | kind | 0.65 | 0.93 |
+bicycle | kind | 0.65 | 0.93 |
+skateboard | kind | 0.65 | 0.93 |
+engine | kind | 0.738 | 0.875 |
+dental drill | kind | 0.65 | 0.93 |
+lawn mower | kind | 0.724 | 0.793 |
+chainsaw | kind | 0.591 | 0.93 |
+door | kind | 0.535 | 0.806 |
+doorbell | kind | 0.65 | 0.93 |
+knocking | kind | 0.541 | 0.83 |
+tapping | kind | 0.582 | 0.824 |
+dishes | kind | 0.716 | 0.848 |
+chopping | kind | 0.65 | 0.93 |
+frying | kind | 0.65 | 0.93 |
+microwave | kind | 0.65 | 0.93 |
+blender | kind | 0.137 | 0.495 |
+hair dryer | kind | 0.154 | 0.345 |
+tooth brushing | kind | 0.65 | 0.93 |
+vacuum cleaner | kind | 0.505 | 0.816 |
+zipper | kind | 0.346 | 0.713 |
+keys jangling | kind | 0.65 | 0.93 |
+coins | kind | 0.65 | 0.93 |
+scissors | kind | 0.65 | 0.93 |
+electric shaver | kind | 0.65 | 0.93 |
+card shuffling | kind | 0.65 | 0.93 |
+typing | kind | 0.699 | 0.856 |
+writing | kind | 0.565 | 0.719 |
+alarm | kind | 0.589 | 0.839 |
+phone ringing | kind | 0.486 | 0.93 |
+phone tone | kind | 0.65 | 0.93 |
+foghorn | kind | 0.65 | 0.93 |
+whistle | kind | 0.25 | 0.93 |
+clock ticking | kind | 0.601 | 0.744 |
+ratchet | kind | 0.65 | 0.93 |
+sewing machine | kind | 0.65 | 0.93 |
+fan | kind | 0.571 | 0.591 |
+cash register | kind | 0.65 | 0.93 |
+printer | kind | 0.65 | 0.93 |
+camera shutter | kind | 0.65 | 0.93 |
+hammering | kind | 0.65 | 0.93 |
+jackhammer | kind | 0.65 | 0.93 |
+sawing | kind | 0.65 | 0.93 |
+scraping | kind | 0.617 | 0.819 |
+power tool | kind | 0.503 | 0.935 |
+gunshot | kind | 0.73 | 0.856 |
+explosion | kind | 0.709 | 0.949 |
+fireworks | kind | 0.749 | 0.93 |
+crack | kind | 0.393 | 0.93 |
+breaking | kind | 0.65 | 0.93 |
+glass | kind | 0.695 | 0.93 |
+sonar | kind | 0.65 | 0.93 |
+whoosh | kind | 0.399 | 0.576 |
+thump | kind | 0.537 | 0.845 |
+ball bouncing | kind | 0.626 | 0.925 |
+crumpling | kind | 0.711 | 0.82 |
+beep | kind | 0.667 | 0.783 |
+clang | kind | 0.505 | 0.93 |
+squeal | kind | 0.473 | 0.93 |
+clicking | kind | 0.574 | 0.825 |
+rumble | kind | 0.498 | 0.569 |
+plop | kind | 0.216 | 0.532 |
+hum | kind | 0.408 | 0.93 |
+boing | kind | 0.65 | 0.93 |
+static | kind | 0.521 | 0.93 |
+booing | kind | 0.65 | 0.93 |
+donkey | kind | 0.65 | 0.93 |
+tape | kind | 0.65 | 0.93 |
+video game | kind | 0.626 | 0.93 |
+washing machine | kind | 0.65 | 0.93 |
+Speech | label |  |  | 0.363
+Male speech | label |  |  |
+Female speech | label |  |  | 0.523
+Child speech | label |  |  | 0.545
+Conversation | label |  |  |
+Narration | label |  |  | 0.552
+Babbling | label |  |  |
+Speech synthesizer | label |  |  | 0.599
+Shout | label |  |  |
+Bellow | label |  |  |
+Whoop | label |  |  |
+Yell | label |  |  |
+Battle cry | label |  |  |
+Children shouting | label |  |  |
+Screaming | label |  |  | 0.459
+Whispering | label |  |  | 0.079
+Laughter | label |  |  | 0.457
+Baby laughter | label |  |  |
+Giggle | label |  |  |
+Snicker | label |  |  |
+Belly laugh | label |  |  |
+Chuckle | label |  |  |
+Crying | label |  |  |
+Baby cry | label |  |  | 0.305
+Whimper | label |  |  |
+Wail | label |  |  |
+Sigh | label |  |  |
+Singing | label |  |  |
+Choir | label |  |  | 0.461
+Yodeling | label |  |  |
+Chant | label |  |  |
+Mantra | label |  |  | 0.518
+Male singing | label |  |  |
+Female singing | label |  |  |
+Child singing | label |  |  | 0.504
+Synthetic singing | label |  |  |
+Rapping | label |  |  |
+Humming | label |  |  |
+Groan | label |  |  |
+Grunt | label |  |  |
+Whistling | label |  |  | 0.050
+Breathing | label |  |  |
+Wheeze | label |  |  |
+Snoring | label |  |  |
+Gasp | label |  |  |
+Pant | label |  |  |
+Snort | label |  |  |
+Cough | label |  |  | 0.705
+Throat clearing | label |  |  |
+Sneeze | label |  |  |
+Sniff | label |  |  |
+Run | label |  |  |
+Shuffle | label |  |  |
+Walk | label |  |  | 0.614
+Chewing | label |  |  | 0.377
+Biting | label |  |  |
+Gargling | label |  |  |
+Stomach rumble | label |  |  |
+Burping | label |  |  |
+Hiccup | label |  |  | 0.349
+Fart | label |  |  | 0.176
+Hands | label |  |  |
+Finger snapping | label |  |  | 0.488
+Clapping | label |  |  | 0.453
+Heart sounds | label |  |  | 0.094
+Heart murmur | label |  |  |
+Cheering | label |  |  |
+Applause | label |  |  | 0.456
+Chatter | label |  |  | 0.468
+Crowd | label |  |  | 0.528
+Hubbub | label |  |  |
+Children playing | label |  |  | 0.474
+Animal | label |  |  | 0.631
+Domestic animals | label |  |  | 0.528
+Dog | label |  |  | 0.183
+Bark | label |  |  |
+Yip | label |  |  |
+Howl | label |  |  | 0.590
+Bow-wow | label |  |  | 0.475
+Growling | label |  |  |
+Whimper (dog) | label |  |  |
+Cat | label |  |  | 0.425
+Purr | label |  |  | 0.551
+Meow | label |  |  |
+Hiss | label |  |  |
+Caterwaul | label |  |  |
+Livestock | label |  |  | 0.497
+Horse | label |  |  | 0.467
+Clip-clop | label |  |  | 0.322
+Neigh | label |  |  |
+Cattle | label |  |  | 0.421
+Moo | label |  |  | 0.674
+Cowbell | label |  |  | 0.654
+Pig | label |  |  | 0.083
+Oink | label |  |  |
+Goat | label |  |  |
+Bleat | label |  |  |
+Sheep | label |  |  |
+Fowl | label |  |  | 0.050
+Chicken | label |  |  | 0.414
+Cluck | label |  |  |
+Crowing | label |  |  |
+Turkey | label |  |  |
+Gobble | label |  |  |
+Duck | label |  |  |
+Quack | label |  |  |
+Goose | label |  |  |
+Honk | label |  |  |
+Wild animals | label |  |  |
+Roaring cats (lions | label |  |  |
+Roar | label |  |  |
+Bird | label |  |  | 0.431
+Bird vocalization | label |  |  | 0.451
+Chirp | label |  |  | 0.505
+Squawk | label |  |  |
+Pigeon | label |  |  | 0.445
+Coo | label |  |  |
+Crow | label |  |  |
+Caw | label |  |  |
+Owl | label |  |  |
+Hoot | label |  |  |
+Bird flight | label |  |  |
+Canidae | label |  |  |
+Rodents | label |  |  |
+Mouse | label |  |  |
+Insect | label |  |  | 0.258
+Cricket | label |  |  | 0.555
+Mosquito | label |  |  |
+Fly | label |  |  | 0.241
+Buzz | label |  |  |
+Bee | label |  |  | 0.771
+Frog | label |  |  | 0.128
+Croak | label |  |  |
+Snake | label |  |  | 0.486
+Rattle | label |  |  |
+Whale vocalization | label |  |  |
+Music | label |  |  | 0.528
+Musical instrument | label |  |  | 0.546
+Plucked string instrument | label |  |  | 0.514
+Guitar | label |  |  | 0.633
+Electric guitar | label |  |  |
+Bass guitar | label |  |  |
+Acoustic guitar | label |  |  | 0.694
+Steel guitar | label |  |  |
+Tapping (guitar technique) | label |  |  |
+Strum | label |  |  |
+Banjo | label |  |  |
+Sitar | label |  |  |
+Mandolin | label |  |  | 0.610
+Zither | label |  |  |
+Ukulele | label |  |  | 0.786
+Keyboard (musical) | label |  |  |
+Piano | label |  |  |
+Electric piano | label |  |  |
+Organ | label |  |  |
+Electronic organ | label |  |  |
+Hammond organ | label |  |  |
+Synthesizer | label |  |  | 0.494
+Sampler | label |  |  |
+Harpsichord | label |  |  |
+Percussion | label |  |  | 0.566
+Drum kit | label |  |  | 0.688
+Drum machine | label |  |  | 0.633
+Drum | label |  |  | 0.647
+Snare drum | label |  |  |
+Rimshot | label |  |  |
+Drum roll | label |  |  |
+Bass drum | label |  |  | 0.585
+Timpani | label |  |  |
+Tabla | label |  |  |
+Cymbal | label |  |  |
+Hi-hat | label |  |  |
+Wood block | label |  |  | 0.487
+Tambourine | label |  |  |
+Rattle (instrument) | label |  |  |
+Maraca | label |  |  |
+Gong | label |  |  | 0.632
+Tubular bells | label |  |  |
+Mallet percussion | label |  |  |
+Marimba | label |  |  | 0.521
+Glockenspiel | label |  |  | 0.504
+Vibraphone | label |  |  |
+Steelpan | label |  |  |
+Orchestra | label |  |  |
+Brass instrument | label |  |  |
+French horn | label |  |  |
+Trumpet | label |  |  | 0.466
+Trombone | label |  |  |
+Bowed string instrument | label |  |  |
+String section | label |  |  |
+Violin | label |  |  |
+Pizzicato | label |  |  |
+Cello | label |  |  |
+Double bass | label |  |  |
+Wind instrument | label |  |  |
+Flute | label |  |  | 0.704
+Saxophone | label |  |  |
+Clarinet | label |  |  |
+Harp | label |  |  |
+Bell | label |  |  | 0.464
+Church bell | label |  |  | 0.608
+Jingle bell | label |  |  |
+Bicycle bell | label |  |  |
+Tuning fork | label |  |  | 0.469
+Chime | label |  |  |
+Wind chime | label |  |  |
+Change ringing (campanology) | label |  |  |
+Harmonica | label |  |  |
+Accordion | label |  |  |
+Bagpipes | label |  |  |
+Didgeridoo | label |  |  |
+Shofar | label |  |  |
+Theremin | label |  |  | 0.717
+Singing bowl | label |  |  |
+Scratching (performance technique) | label |  |  | 0.441
+Pop music | label |  |  |
+Hip hop music | label |  |  |
+Beatboxing | label |  |  | 0.724
+Rock music | label |  |  |
+Heavy metal | label |  |  |
+Punk rock | label |  |  |
+Grunge | label |  |  |
+Progressive rock | label |  |  |
+Rock and roll | label |  |  |
+Psychedelic rock | label |  |  |
+Rhythm and blues | label |  |  |
+Soul music | label |  |  |
+Reggae | label |  |  |
+Country | label |  |  |
+Swing music | label |  |  |
+Bluegrass | label |  |  |
+Funk | label |  |  |
+Folk music | label |  |  |
+Jazz | label |  |  |
+Disco | label |  |  |
+Classical music | label |  |  |
+Opera | label |  |  | 0.455
+Electronic music | label |  |  | 0.485
+House music | label |  |  |
+Techno | label |  |  |
+Dubstep | label |  |  |
+Drum and bass | label |  |  |
+Electronica | label |  |  |
+Electronic dance music | label |  |  |
+Ambient music | label |  |  | 0.516
+Trance music | label |  |  |
+Salsa music | label |  |  |
+Flamenco | label |  |  |
+Blues | label |  |  |
+Vocal music | label |  |  |
+A capella | label |  |  |
+Gospel music | label |  |  |
+Ska | label |  |  |
+Song | label |  |  |
+Background music | label |  |  |
+Theme music | label |  |  |
+Jingle (music) | label |  |  |
+Soundtrack music | label |  |  |
+Video game music | label |  |  |
+Dance music | label |  |  |
+Wind | label |  |  | 0.595
+Rustling leaves | label |  |  |
+Wind noise (microphone) | label |  |  | 0.564
+Thunderstorm | label |  |  | 0.209
+Thunder | label |  |  | 0.426
+Water | label |  |  | 0.494
+Rain | label |  |  | 0.424
+Raindrop | label |  |  | 0.511
+Rain on surface | label |  |  | 0.517
+Stream | label |  |  | 0.625
+Waterfall | label |  |  |
+Ocean | label |  |  | 0.421
+Waves | label |  |  | 0.397
+Steam | label |  |  |
+Gurgling | label |  |  |
+Fire | label |  |  |
+Crackle | label |  |  |
+Vehicle | label |  |  | 0.283
+Boat | label |  |  | 0.307
+Sailboat | label |  |  |
+Rowboat | label |  |  |
+Motorboat | label |  |  |
+Ship | label |  |  |
+Motor vehicle (road) | label |  |  |
+Car | label |  |  | 0.481
+Vehicle horn | label |  |  |
+Toot | label |  |  |
+Car alarm | label |  |  |
+Skidding | label |  |  |
+Tire squeal | label |  |  |
+Car passing by | label |  |  |
+Race car | label |  |  |
+Truck | label |  |  |
+Air brake | label |  |  |
+Air horn | label |  |  |
+Reversing beeps | label |  |  |
+Ice cream truck | label |  |  |
+Bus | label |  |  |
+Emergency vehicle | label |  |  | 0.602
+Police car (siren) | label |  |  | 0.617
+Ambulance (siren) | label |  |  | 0.630
+Fire engine | label |  |  |
+Motorcycle | label |  |  |
+Traffic noise | label |  |  | 0.475
+Rail transport | label |  |  | 0.291
+Train | label |  |  | 0.236
+Train whistle | label |  |  |
+Train horn | label |  |  |
+Railroad car | label |  |  | 0.480
+Train wheels squealing | label |  |  | 0.454
+Subway | label |  |  | 0.473
+Aircraft | label |  |  | 0.279
+Aircraft engine | label |  |  |
+Jet engine | label |  |  |
+Propeller | label |  |  |
+Helicopter | label |  |  |
+Fixed-wing aircraft | label |  |  |
+Bicycle | label |  |  |
+Skateboard | label |  |  |
+Engine | label |  |  | 0.422
+Light engine (high frequency) | label |  |  |
+Dental drill | label |  |  |
+Lawn mower | label |  |  | 0.050
+Chainsaw | label |  |  |
+Medium engine (mid frequency) | label |  |  |
+Heavy engine (low frequency) | label |  |  |
+Engine knocking | label |  |  |
+Engine starting | label |  |  |
+Idling | label |  |  |
+Accelerating | label |  |  |
+Door | label |  |  | 0.531
+Doorbell | label |  |  |
+Ding-dong | label |  |  |
+Sliding door | label |  |  | 0.718
+Slam | label |  |  |
+Knock | label |  |  | 0.050
+Tap | label |  |  |
+Squeak | label |  |  |
+Cupboard open or close | label |  |  |
+Drawer open or close | label |  |  |
+Dishes | label |  |  |
+Cutlery | label |  |  |
+Chopping (food) | label |  |  |
+Frying (food) | label |  |  |
+Microwave oven | label |  |  |
+Blender | label |  |  | 0.497
+Water tap | label |  |  | 0.492
+Sink (filling or washing) | label |  |  |
+Bathtub (filling or washing) | label |  |  | 0.448
+Hair dryer | label |  |  | 0.395
+Toilet flush | label |  |  | 0.618
+Toothbrush | label |  |  |
+Electric toothbrush | label |  |  |
+Vacuum cleaner | label |  |  |
+Zipper (clothing) | label |  |  | 0.132
+Keys jangling | label |  |  |
+Coin (dropping) | label |  |  |
+Scissors | label |  |  |
+Electric shaver | label |  |  |
+Shuffling cards | label |  |  |
+Typing | label |  |  | 0.440
+Typewriter | label |  |  | 0.434
+Computer keyboard | label |  |  | 0.534
+Writing | label |  |  | 0.264
+Alarm | label |  |  |
+Telephone | label |  |  |
+Telephone bell ringing | label |  |  |
+Ringtone | label |  |  | 0.236
+Telephone dialing | label |  |  |
+Dial tone | label |  |  |
+Busy signal | label |  |  |
+Alarm clock | label |  |  |
+Siren | label |  |  | 0.142
+Civil defense siren | label |  |  | 0.332
+Buzzer | label |  |  |
+Smoke detector | label |  |  | 0.610
+Fire alarm | label |  |  | 0.581
+Foghorn | label |  |  | 0.050
+Whistle | label |  |  | 0.427
+Steam whistle | label |  |  |
+Ratchet | label |  |  |
+Clock | label |  |  |
+Tick | label |  |  |
+Tick-tock | label |  |  | 0.516
+Sewing machine | label |  |  |
+Mechanical fan | label |  |  |
+Air conditioning | label |  |  |
+Cash register | label |  |  |
+Printer | label |  |  |
+Camera | label |  |  |
+Single-lens reflex camera | label |  |  |
+Tools | label |  |  | 0.439
+Hammer | label |  |  |
+Jackhammer | label |  |  |
+Sawing | label |  |  |
+Filing (rasp) | label |  |  |
+Sanding | label |  |  |
+Power tool | label |  |  |
+Drill | label |  |  |
+Explosion | label |  |  |
+Gunshot | label |  |  |
+Machine gun | label |  |  | 0.306
+Fusillade | label |  |  |
+Artillery fire | label |  |  |
+Cap gun | label |  |  |
+Fireworks | label |  |  | 0.062
+Firecracker | label |  |  |
+Burst | label |  |  |
+Eruption | label |  |  |
+Boom | label |  |  |
+Chop | label |  |  |
+Splinter | label |  |  |
+Crack | label |  |  | 0.370
+Glass | label |  |  |
+Chink | label |  |  | 0.435
+Shatter | label |  |  |
+Liquid | label |  |  |
+Splash | label |  |  |
+Slosh | label |  |  |
+Squish | label |  |  |
+Drip | label |  |  |
+Pour | label |  |  |
+Trickle | label |  |  |
+Gush | label |  |  |
+Fill (with liquid) | label |  |  |
+Spray | label |  |  |
+Pump (liquid) | label |  |  |
+Boiling | label |  |  |
+Sonar | label |  |  | 0.050
+Arrow | label |  |  |
+Whoosh | label |  |  | 0.281
+Thump | label |  |  |
+Thunk | label |  |  |
+Basketball bounce | label |  |  | 0.628
+Bang | label |  |  |
+Slap | label |  |  |
+Whack | label |  |  | 0.291
+Smash | label |  |  |
+Breaking | label |  |  |
+Bouncing | label |  |  |
+Whip | label |  |  |
+Flap | label |  |  |
+Scratch | label |  |  |
+Scrape | label |  |  |
+Rub | label |  |  |
+Crushing | label |  |  | 0.298
+Crumpling | label |  |  | 0.430
+Tearing | label |  |  |
+Beep | label |  |  |
+Ping | label |  |  |
+Ding | label |  |  | 0.197
+Clang | label |  |  | 0.389
+Squeal | label |  |  |
+Creak | label |  |  |
+Rustle | label |  |  |
+Whir | label |  |  |
+Clatter | label |  |  |
+Sizzle | label |  |  |
+Clicking | label |  |  |
+Clickety-clack | label |  |  |
+Rumble | label |  |  |
+Plop | label |  |  | 0.050
+Jingle | label |  |  |
+Hum | label |  |  |
+Zing | label |  |  |
+Boing | label |  |  |
+Crunch | label |  |  |
+Sine wave | label |  |  | 0.340
+Chirp tone | label |  |  |
+Static | label |  |  |
+Mains hum | label |  |  |
+Distortion | label |  |  |
+White noise | label |  |  |
+Pink noise | label |  |  |
+Vibration | label |  |  |
+dog barking | dog |  |  | 0.923
+dog growling | dog |  |  |
+dog howling | dog |  |  |
+dog whimpering | dog |  |  |
+dog panting | dog |  |  |
+dog drinking | dog |  |  |
+wolf howling | dog |  |  |
+coyote howling | dog |  |  | 0.886
+fox barking | dog |  |  |
+cat meowing | cat |  |  |
+cat purring | cat |  |  | 0.273
+cat hissing | cat |  |  |
+cat growling or yowling | cat |  |  |
+horse neighing | horse |  |  |
+horse snorting | horse |  |  |
+horse hooves | horse |  |  | 0.050
+donkey braying | donkey |  |  |
+cow mooing | cow |  |  | 0.050
+cowbells | bell |  |  | 0.786
+pig grunting | pig |  |  |
+goat bleating | goat or sheep |  |  |
+sheep bleating | goat or sheep |  |  |
+rooster crowing | chicken |  |  |
+hens clucking | chicken |  |  |
+chicks peeping | chicken |  |  |
+turkey gobbling | chicken |  |  |
+duck quacking | duck or goose |  |  |
+goose honking | duck or goose |  |  |
+swan | duck or goose |  |  |
+pigeon cooing | bird |  |  |
+crow cawing | bird |  |  |
+owl hooting | bird |  |  |
+gulls | bird |  |  |
+cuckoo | bird |  |  |
+woodpecker | bird |  |  |
+parrot | bird |  |  |
+magpie | bird |  |  |
+eagle or hawk calling | bird |  |  |
+nightingale | bird |  |  |
+blackbird singing | bird |  |  |
+robin singing | bird |  |  |
+sparrows chirping | bird |  |  |
+swallows or swifts | bird |  |  |
+peacock | bird |  |  |
+pheasant | bird |  |  |
+warbler or finch singing | bird |  |  |
+chickadee or tit | bird |  |  |
+mynah or starling | bird |  |  |
+thrush singing | bird |  |  |
+penguins | bird |  |  |
+kookaburra | bird |  |  |
+loon calling | bird |  |  |
+crane or stork | bird |  |  |
+birds chirping | bird |  |  |
+wings flapping | bird |  |  |
+crickets | insect |  |  | 0.884
+cicadas | insect |  |  |
+grasshopper | insect |  |  |
+bees or wasps buzzing | insect |  |  |
+fly buzzing | insect |  |  | 0.267
+mosquito | insect |  |  |
+frogs | frog |  |  | 0.455
+rattlesnake | snake |  |  | 0.050
+snake hissing | snake |  |  |
+crocodile or alligator | animal |  |  |
+mouse or rat squeaking | rodent |  |  | 0.050
+squirrel or chipmunk | rodent |  |  |
+lion or tiger roaring | roar |  |  |
+bear growling | roar |  |  |
+elephant trumpeting | animal |  |  |
+monkeys or apes | animal |  |  |
+deer or elk calling | animal |  |  | 0.861
+seal or sea lion | animal |  |  |
+otter | animal |  |  |
+zebra | animal |  |  |
+cheetah chirping | animal |  |  |
+whale song | whale |  |  |
+dolphin clicks | whale |  |  |
+bats | animal |  |  |
+monster growl | roar |  |  | 0.340
+people talking in a crowd | crowd |  |  | 0.712
+crowd cheering | cheering |  |  |
+crowd booing | booing |  |  |
+crowd gasping | crowd |  |  |
+crowd chanting | singing |  |  |
+audience applause | applause |  |  | 0.730
+one person clapping | applause |  |  |
+stadium crowd | crowd |  |  |
+children playing | children playing |  |  | 0.050
+baby crying | crying |  |  |
+baby laughing | laughter |  |  |
+baby babbling | speech |  |  | 0.955
+child speaking | speech |  |  |
+woman speaking | speech |  |  |
+man speaking | speech |  |  |
+giggling | laughter |  |  |
+laughing | laughter |  |  | 0.902
+evil laugh | laughter |  |  |
+sobbing | crying |  |  |
+screaming | screaming |  |  | 0.050
+grunting with effort | groan |  |  |
+moaning in pain | groan |  |  |
+battle cry | shouting |  |  |
+whispering | whispering |  |  | 0.050
+coughing | cough |  |  | 0.050
+throat clearing | cough |  |  |
+sneezing | sneeze |  |  |
+nose blowing | sniffing |  |  |
+sniffing | sniffing |  |  |
+yawning | sigh |  |  |
+sighing | sigh |  |  | 0.050
+gasping | breathing |  |  |
+heavy breathing | breathing |  |  |
+breathing | breathing |  |  |
+breathing through a mask | breathing |  |  |
+snoring | snoring |  |  |
+hiccup | burp |  |  | 0.077
+burping | burp |  |  | 0.989
+farting | fart |  |  | 0.074
+vomiting | groan |  |  |
+gargling | gargling |  |  |
+spitting | sniffing |  |  |
+slurping | chewing |  |  | 0.958
+gulping a drink | chewing |  |  |
+crunchy eating | chewing |  |  |
+chewing | chewing |  |  |
+kissing | chewing |  |  |
+teeth brushing | tooth brushing |  |  |
+heartbeat | heartbeat |  |  | 0.050
+stomach growling | stomach rumble |  |  |
+knuckles cracking | crack |  |  |
+bones breaking | crack |  |  |
+face slap | thump |  |  |
+punch | thump |  |  |
+body fall | thump |  |  |
+finger snapping | finger snapping |  |  | 0.050
+scratching skin or hair | scraping |  |  |
+footsteps on snow | footsteps |  |  | 0.789
+footsteps on gravel | footsteps |  |  |
+footsteps in leaves | footsteps |  |  |
+footsteps on grass | footsteps |  |  |
+footsteps on wood | footsteps |  |  |
+footsteps on stairs | footsteps |  |  |
+footsteps in water or mud | footsteps |  |  |
+footsteps on metal | footsteps |  |  |
+high heels | footsteps |  |  |
+footsteps | footsteps |  |  | 0.871
+running footsteps | footsteps |  |  |
+marching | footsteps |  |  |
+squeaky shoes | squeal |  |  |
+tap dancing | footsteps |  |  |
+door creaking | door |  |  | 0.953
+door slamming | door |  |  |
+door opening or closing | door |  |  | 0.961
+door knock | knocking |  |  | 0.729
+door handle rattling | door |  |  |
+unlocking a lock | door |  |  |
+sliding door | door |  |  |
+garage door | door |  |  |
+metal gate | door |  |  |
+car door | door |  |  |
+car window motor | door |  |  |
+cupboard | door |  |  |
+drawer | door |  |  |
+fridge door | door |  |  |
+window blinds or curtain | door |  |  |
+wood creaking | door |  |  |
+chair scraping on the floor | scraping |  |  |
+doorbell | doorbell |  |  |
+light switch | clicking |  |  |
+pen clicking | clicking |  |  |
+mouse click | clicking |  |  | 0.932
+button press | clicking |  |  |
+stapler | clicking |  |  |
+hole punch | clicking |  |  |
+typing | typing |  |  | 0.885
+typewriter | typing |  |  |
+pencil writing | writing |  |  |
+marker writing | writing |  |  |
+chalk on a blackboard | writing |  |  | 0.683
+pencil sharpening | writing |  |  |
+erasing | scraping |  |  |
+page turning | crumpling |  |  |
+paper crumpling | crumpling |  |  |
+paper tearing | crumpling |  |  |
+paper shredder | printer |  |  |
+paper rustling | crumpling |  |  | 0.776
+plastic bag rustling | crumpling |  |  |
+cardboard box | crumpling |  |  |
+envelope | crumpling |  |  |
+plastic bottle crinkling | crumpling |  |  |
+can crushing | crumpling |  |  |
+cloth rustling | crumpling |  |  |
+tent or umbrella | crumpling |  |  |
+velcro | tape |  |  |
+zipper | zipper |  |  | 0.268
+tape being pulled | tape |  |  |
+book closing or dropping | thump |  |  |
+scissors | scissors |  |  |
+hair trimmer | electric shaver |  |  |
+keys jangling | keys jangling |  |  | 0.064
+coins | coins |  |  | 0.050
+cash register | cash register |  |  |
+dice | tapping |  |  | 0.318
+card shuffling | card shuffling |  |  |
+chess or board game pieces | tapping |  |  |
+pool balls | clicking |  |  | 0.450
+bowling | thump |  |  | 0.934
+table tennis | ball bouncing |  |  |
+tennis | ball bouncing |  |  | 0.938
+basketball | ball bouncing |  |  | 0.961
+ball bouncing | ball bouncing |  |  |
+football kick | thump |  |  | 0.921
+golf swing | whoosh |  |  |
+baseball bat | thump |  |  |
+ice skating or hockey | scraping |  |  |
+skiing | scraping |  |  | 0.423
+skateboard | skateboard |  |  |
+roller coaster | train |  |  |
+trampoline | ball bouncing |  |  | 0.781
+jumping rope | whoosh |  |  | 0.235
+swimming | splash |  |  |
+darts | thump |  |  | 0.643
+glass clinking | dishes |  |  |
+wine glass rubbing | dishes |  |  |
+dishes clattering | dishes |  |  |
+cutlery | dishes |  |  |
+stirring a cup | dishes |  |  |
+pots and pans | dishes |  |  | 0.559
+glass breaking | breaking |  |  | 0.150
+ceramic breaking | breaking |  |  |
+wood breaking | crack |  |  |
+rocks or debris falling | breaking |  |  |
+stones knocking | tapping |  |  |
+cork popping | plop |  |  |
+can opening | steam |  |  | 0.119
+bottle opening | steam |  |  |
+fizzy drink | steam |  |  |
+pouring a drink | water |  |  |
+ice cubes | glass |  |  |
+ice cracking | crack |  |  | 0.673
+chopping food | chopping |  |  | 0.050
+frying | frying |  |  |
+boiling water | boiling |  |  | 0.050
+kettle | boiling |  |  | 0.657
+coffee machine | steam |  |  |
+coffee grinder | blender |  |  |
+blender | blender |  |  | 0.050
+microwave | microwave |  |  |
+toaster | clicking |  |  |
+oven | door |  |  |
+popcorn popping | crack |  |  | 0.121
+egg cracking | crack |  |  |
+matches striking | fire |  |  |
+lighter flick | clicking |  |  |
+dishwasher | washing machine |  |  |
+washing machine | washing machine |  |  | 0.050
+tumble dryer | washing machine |  |  |
+vacuum cleaner | vacuum cleaner |  |  |
+hair dryer | hair dryer |  |  | 0.050
+hand dryer | hair dryer |  |  |
+sweeping | scraping |  |  |
+scrubbing | scraping |  |  |
+sewing machine | sewing machine |  |  |
+fan | fan |  |  | 0.050
+air conditioner | fan |  |  |
+fridge humming | hum |  |  | 0.769
+electrical hum | hum |  |  |
+electric sparks | crack |  |  |
+fluorescent light buzzing | hum |  |  |
+water dripping | dripping |  |  | 0.050
+running tap | water |  |  | 0.904
+water draining | water |  |  |
+shower | water |  |  |
+toilet flushing | toilet flush |  |  | 0.050
+urinating | water |  |  |
+bathtub filling | water |  |  |
+stream or brook | water |  |  | 0.903
+waterfall | water |  |  |
+fountain | water |  |  |
+water bubbling | water |  |  | 0.828
+underwater | water |  |  |
+splashing | splash |  |  | 0.050
+diving into water | splash |  |  |
+sloshing | water |  |  |
+squishing | water |  |  |
+water pump | water |  |  |
+garden hose or sprinkler | spray |  |  |
+spray can | spray |  |  | 0.328
+sea waves | waves |  |  | 0.050
+rain | rain |  |  | 0.904
+rain on a roof or tent | rain |  |  |
+hail | rain |  |  | 0.960
+thunder | thunder |  |  | 0.050
+wind howling | wind |  |  |
+wind in leaves | wind |  |  |
+tornado or hurricane | wind |  |  |
+volcano or lava | rumble |  |  |
+earthquake rumble | rumble |  |  |
+fire crackling | fire |  |  | 0.143
+blowtorch or gas burner | fire |  |  |
+car passing by | vehicle |  |  |
+traffic | vehicle |  |  | 0.895
+car engine starting | engine |  |  |
+car failing to start | engine |  |  |
+engine revving | engine |  |  |
+engine idling | engine |  |  |
+inside a moving car | vehicle |  |  |
+race cars | vehicle |  |  |
+car crash | breaking |  |  |
+car braking or skidding | tire squeal |  |  |
+car horn | car horn |  |  | 0.915
+car alarm | car alarm |  |  |
+indicator ticking | clock ticking |  |  |
+windscreen wipers | scraping |  |  |
+seat belt | clicking |  |  |
+truck | vehicle |  |  |
+bus | vehicle |  |  |
+motorcycle | motorcycle |  |  | 0.835
+snowmobile | motorcycle |  |  |
+tractor | engine |  |  | 0.956
+excavator or bulldozer | engine |  |  |
+bicycle | bicycle |  |  | 0.050
+bicycle bell | bicycle bell |  |  |
+ambulance siren | siren |  |  | 0.455
+police siren | siren |  |  |
+fire engine siren | siren |  |  |
+air raid siren | siren |  |  |
+siren | siren |  |  |
+reversing beeper | reversing beeps |  |  |
+train passing | train |  |  |
+steam train | train |  |  |
+inside a train | train |  |  |
+subway train | train |  |  |
+tram | train |  |  |
+train horn | train horn |  |  |
+train wheels squealing | train |  |  | 0.722
+level crossing bell | bell |  |  |
+station announcement | speech |  |  |
+jet plane flying over | aircraft |  |  |
+propeller plane | aircraft |  |  |
+inside an aeroplane | aircraft |  |  |
+plane taking off or landing | aircraft |  |  |
+fighter jet | aircraft |  |  |
+helicopter | helicopter |  |  | 0.050
+drone flying | aircraft |  |  |
+rocket launch | rumble |  |  | 0.325
+boat engine | boat |  |  |
+rowing | water |  |  |
+sailing boat | boat |  |  |
+ship horn | foghorn |  |  |
+air horn | car horn |  |  |
+vuvuzela or party horn | car horn |  |  |
+lift | hum |  |  | 0.645
+escalator | hum |  |  |
+construction site | power tool |  |  |
+drill | power tool |  |  | 0.792
+circular saw | power tool |  |  |
+angle grinder | power tool |  |  |
+sander | power tool |  |  |
+router or lathe | power tool |  |  | 0.819
+hand saw | sawing |  |  |
+sanding or filing | scraping |  |  |
+hammering | hammering |  |  | 0.050
+blacksmith's anvil | clang |  |  |
+jackhammer | jackhammer |  |  |
+chainsaw | chainsaw |  |  | 0.050
+chopping wood | chopping |  |  |
+tree falling | crack |  |  |
+lawn mower | lawn mower |  |  | 0.061
+hedge trimmer or strimmer | power tool |  |  |
+leaf blower | power tool |  |  |
+digging | scraping |  |  |
+welding | static |  |  | 0.531
+compressed air | steam |  |  |
+steam hissing | steam |  |  |
+air leaking or tyre deflating | steam |  |  |
+balloon | crack |  |  |
+generator | engine |  |  |
+factory machinery | engine |  |  |
+servo or robot motor | hum |  |  |
+hard drive | clicking |  |  | 0.616
+printer | printer |  |  | 0.050
+dial-up modem | phone tone |  |  |
+vending machine | thump |  |  |
+slot machine or arcade | video game |  |  |
+camera shutter | camera shutter |  |  | 0.050
+film projector | clicking |  |  |
+clock ticking | clock ticking |  |  | 0.050
+clock chiming | bell |  |  |
+cuckoo clock | bird |  |  |
+metronome | clock ticking |  |  |
+wind-up toy | clicking |  |  |
+music box | music |  |  |
+alarm clock | alarm |  |  |
+smoke alarm | alarm |  |  | 0.414
+buzzer | alarm |  |  |
+burglar alarm | alarm |  |  |
+kitchen timer | alarm |  |  |
+hospital monitor | beep |  |  |
+supermarket scanner | beep |  |  |
+phone ringing | phone ringing |  |  |
+mobile phone buzzing | phone ringing |  |  |
+phone dialling | phone tone |  |  |
+phone hang-up | phone tone |  |  |
+notification sound | beep |  |  |
+answer buzzer or success jingle | beep |  |  |
+radio tuning | static |  |  |
+walkie-talkie | static |  |  | 0.800
+morse code | beep |  |  |
+geiger counter | clicking |  |  |
+vinyl crackle | static |  |  |
+record scratching | music |  |  | 0.864
+cassette player | clicking |  |  |
+microphone feedback | squeal |  |  |
+tv static | static |  |  | 0.745
+gunshot | gunshot |  |  | 0.116
+machine gun | gunshot |  |  |
+gun cocking or reloading | clicking |  |  |
+bullet ricochet | gunshot |  |  |
+shell casing falling | clang |  |  |
+cannon or artillery | gunshot |  |  |
+toy or cap gun | gunshot |  |  |
+explosion | explosion |  |  | 0.915
+fireworks | fireworks |  |  |
+firecrackers | fireworks |  |  |
+sword clash | clang |  |  |
+sword drawn | scraping |  |  |
+knife sharpening | scraping |  |  |
+arrow or bow | whoosh |  |  |
+whip crack | whoosh |  |  |
+whoosh or swing | whoosh |  |  | 0.793
+stab or gore | thump |  |  |
+chain rattling | clang |  |  |
+metal clang | clang |  |  | 0.269
+metal dropped on the floor | clang |  |  |
+metal scraping | scraping |  |  |
+metal spring | boing |  |  |
+ruler twang | boing |  |  |
+wood knock | tapping |  |  |
+heavy object thud | thump |  |  |
+stone sliding or grinding | scraping |  |  |
+plastic impact | thump |  |  |
+suitcase wheels | rumble |  |  |
+marbles rolling | rumble |  |  |
+bag or backpack | crumpling |  |  |
+squeaky toy | squeal |  |  |
+rubbing glass or balloon squeak | squeal |  |  |
+squeaking | squeal |  |  | 0.050
+pills in a bottle | clang |  |  |
+salt or rice shaker | clang |  |  |
+sand | scraping |  |  |
+wind chimes | bell |  |  |
+church bells | bell |  |  | 0.779
+hand bell | bell |  |  |
+service bell | bell |  |  |
+school bell | bell |  |  |
+sleigh or jingle bells | bell |  |  |
+singing bowl | bell |  |  |
+gong | bell |  |  | 0.786
+referee whistle | whistle |  |  |
+slide whistle | whistle |  |  | 0.134
+person whistling | whistling |  |  |
+dog whistle or bird call | whistle |  |  |
+steam whistle | train horn |  |  |
+muezzin's call to prayer | singing |  |  |
+monks chanting | singing |  |  |
+choir | singing |  |  | 0.641
+man singing | singing |  |  | 0.980
+woman singing | singing |  |  |
+child singing | singing |  |  |
+humming | singing |  |  |
+rapping | singing |  |  |
+beatboxing | singing |  |  |
+ufo or spaceship | hum |  |  |
+laser or sci-fi gun | beep |  |  |
+lightsaber | hum |  |  |
+teleport or magic spell | whoosh |  |  |
+robot voice or beeps | beep |  |  |
+computer or spaceship beeps | beep |  |  |
+retro video game sound | video game |  |  | 0.117
+game over sound | video game |  |  |
+glitch or data noise | static |  |  | 0.351
+deep bass drop or sub boom | explosion |  |  |
+riser | whoosh |  |  |
+spray of gravel | scraping |  |  |
+theremin | music |  |  | 0.972
+didgeridoo | music |  |  |
+kalimba | music |  |  |
+bagpipes | music |  |  |
+accordion | music |  |  |
+harmonica | music |  |  |
+ukulele | music |  |  | 0.995
+banjo | music |  |  |
+mandolin | music |  |  | 0.968
+sitar | music |  |  |
+erhu | music |  |  |
+harp | music |  |  |
+harpsichord | music |  |  |
+zither or koto | music |  |  |
+violin | music |  |  |
+viola | music |  |  |
+cello | music |  |  |
+double bass | music |  |  |
+acoustic guitar | music |  |  |
+electric guitar | music |  |  |
+steel or slide guitar | music |  |  |
+bass guitar | music |  |  |
+piano | music |  |  | 0.955
+electric piano | music |  |  |
+pipe or hammond organ | music |  |  |
+synthesizer | music |  |  |
+flute | music |  |  | 0.963
+recorder or ocarina | music |  |  |
+clarinet | music |  |  |
+oboe or bassoon | music |  |  |
+saxophone | music |  |  |
+trumpet | music |  |  | 0.915
+trombone | music |  |  |
+french horn | music |  |  |
+tuba | music |  |  |
+shofar or horn call | music |  |  |
+xylophone or marimba | music |  |  | 0.921
+glockenspiel | music |  |  |
+steel drum or handpan | music |  |  |
+drum kit | music |  |  | 0.928
+bongos or congas | music |  |  |
+djembe | music |  |  |
+tabla | music |  |  |
+timpani | music |  |  |
+taiko or big drum | music |  |  |
+tambourine | music |  |  |
+cymbal | music |  |  | 0.935
+shaker or maracas | music |  |  | 0.757
+castanets, claves or wood block | music |  |  |
+guiro or washboard | music |  |  | 0.934
+triangle | music |  |  |
+jaw harp | music |  |  | 0.472
+tuning fork | bell |  |  | 0.553
+orchestra | music |  |  |
+electronic beat | music |  |  |
+ambient drone | music |  |  |

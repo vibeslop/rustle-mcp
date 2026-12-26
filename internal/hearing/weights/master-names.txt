@@ -1,0 +1,543 @@
+# Model outputs in order, one name | kind per line
+dog barking | dog
+dog growling | dog
+dog howling | dog
+dog whimpering | dog
+dog panting | dog
+dog drinking | dog
+wolf howling | dog
+coyote howling | dog
+fox barking | dog
+cat meowing | cat
+cat purring | cat
+cat hissing | cat
+cat growling or yowling | cat
+horse neighing | horse
+horse snorting | horse
+horse hooves | horse
+donkey braying | donkey
+cow mooing | cow
+cowbells | bell
+pig grunting | pig
+goat bleating | goat or sheep
+sheep bleating | goat or sheep
+rooster crowing | chicken
+hens clucking | chicken
+chicks peeping | chicken
+turkey gobbling | chicken
+duck quacking | duck or goose
+goose honking | duck or goose
+swan | duck or goose
+pigeon cooing | bird
+crow cawing | bird
+owl hooting | bird
+gulls | bird
+cuckoo | bird
+woodpecker | bird
+parrot | bird
+magpie | bird
+eagle or hawk calling | bird
+nightingale | bird
+blackbird singing | bird
+robin singing | bird
+sparrows chirping | bird
+swallows or swifts | bird
+peacock | bird
+pheasant | bird
+warbler or finch singing | bird
+chickadee or tit | bird
+mynah or starling | bird
+thrush singing | bird
+penguins | bird
+kookaburra | bird
+loon calling | bird
+crane or stork | bird
+birds chirping | bird
+wings flapping | bird
+crickets | insect
+cicadas | insect
+grasshopper | insect
+bees or wasps buzzing | insect
+fly buzzing | insect
+mosquito | insect
+frogs | frog
+rattlesnake | snake
+snake hissing | snake
+crocodile or alligator | animal
+mouse or rat squeaking | rodent
+squirrel or chipmunk | rodent
+lion or tiger roaring | roar
+bear growling | roar
+elephant trumpeting | animal
+monkeys or apes | animal
+deer or elk calling | animal
+seal or sea lion | animal
+otter | animal
+zebra | animal
+cheetah chirping | animal
+whale song | whale
+dolphin clicks | whale
+bats | animal
+monster growl | roar
+people talking in a crowd | crowd
+crowd cheering | cheering
+crowd booing | booing
+crowd gasping | crowd
+crowd chanting | singing
+audience applause | applause
+one person clapping | applause
+stadium crowd | crowd
+children playing | children playing
+baby crying | crying
+baby laughing | laughter
+baby babbling | speech
+child speaking | speech
+woman speaking | speech
+man speaking | speech
+giggling | laughter
+laughing | laughter
+evil laugh | laughter
+sobbing | crying
+screaming | screaming
+grunting with effort | groan
+moaning in pain | groan
+battle cry | shouting
+whispering | whispering
+coughing | cough
+throat clearing | cough
+sneezing | sneeze
+nose blowing | sniffing
+sniffing | sniffing
+yawning | sigh
+sighing | sigh
+gasping | breathing
+heavy breathing | breathing
+breathing | breathing
+breathing through a mask | breathing
+snoring | snoring
+hiccup | burp
+burping | burp
+farting | fart
+vomiting | groan
+gargling | gargling
+spitting | sniffing
+slurping | chewing
+gulping a drink | chewing
+crunchy eating | chewing
+chewing | chewing
+kissing | chewing
+teeth brushing | tooth brushing
+heartbeat | heartbeat
+stomach growling | stomach rumble
+knuckles cracking | crack
+bones breaking | crack
+face slap | thump
+punch | thump
+body fall | thump
+finger snapping | finger snapping
+scratching skin or hair | scraping
+footsteps on snow | footsteps
+footsteps on gravel | footsteps
+footsteps in leaves | footsteps
+footsteps on grass | footsteps
+footsteps on wood | footsteps
+footsteps on stairs | footsteps
+footsteps in water or mud | footsteps
+footsteps on metal | footsteps
+high heels | footsteps
+footsteps | footsteps
+running footsteps | footsteps
+marching | footsteps
+squeaky shoes | squeal
+tap dancing | footsteps
+door creaking | door
+door slamming | door
+door opening or closing | door
+door knock | knocking
+door handle rattling | door
+unlocking a lock | door
+sliding door | door
+garage door | door
+metal gate | door
+car door | door
+car window motor | door
+cupboard | door
+drawer | door
+fridge door | door
+window blinds or curtain | door
+wood creaking | door
+chair scraping on the floor | scraping
+doorbell | doorbell
+light switch | clicking
+pen clicking | clicking
+mouse click | clicking
+button press | clicking
+stapler | clicking
+hole punch | clicking
+typing | typing
+typewriter | typing
+pencil writing | writing
+marker writing | writing
+chalk on a blackboard | writing
+pencil sharpening | writing
+erasing | scraping
+page turning | crumpling
+paper crumpling | crumpling
+paper tearing | crumpling
+paper shredder | printer
+paper rustling | crumpling
+plastic bag rustling | crumpling
+cardboard box | crumpling
+envelope | crumpling
+plastic bottle crinkling | crumpling
+can crushing | crumpling
+cloth rustling | crumpling
+tent or umbrella | crumpling
+velcro | tape
+zipper | zipper
+tape being pulled | tape
+book closing or dropping | thump
+scissors | scissors
+hair trimmer | electric shaver
+keys jangling | keys jangling
+coins | coins
+cash register | cash register
+dice | tapping
+card shuffling | card shuffling
+chess or board game pieces | tapping
+pool balls | clicking
+bowling | thump
+table tennis | ball bouncing
+tennis | ball bouncing
+basketball | ball bouncing
+ball bouncing | ball bouncing
+football kick | thump
+golf swing | whoosh
+baseball bat | thump
+ice skating or hockey | scraping
+skiing | scraping
+skateboard | skateboard
+roller coaster | train
+trampoline | ball bouncing
+jumping rope | whoosh
+swimming | splash
+darts | thump
+glass clinking | dishes
+wine glass rubbing | dishes
+dishes clattering | dishes
+cutlery | dishes
+stirring a cup | dishes
+pots and pans | dishes
+glass breaking | breaking
+ceramic breaking | breaking
+wood breaking | crack
+rocks or debris falling | breaking
+stones knocking | tapping
+cork popping | plop
+can opening | steam
+bottle opening | steam
+fizzy drink | steam
+pouring a drink | water
+ice cubes | glass
+ice cracking | crack
+chopping food | chopping
+frying | frying
+boiling water | boiling
+kettle | boiling
+coffee machine | steam
+coffee grinder | blender
+blender | blender
+microwave | microwave
+toaster | clicking
+oven | door
+popcorn popping | crack
+egg cracking | crack
+matches striking | fire
+lighter flick | clicking
+dishwasher | washing machine
+washing machine | washing machine
+tumble dryer | washing machine
+vacuum cleaner | vacuum cleaner
+hair dryer | hair dryer
+hand dryer | hair dryer
+sweeping | scraping
+scrubbing | scraping
+sewing machine | sewing machine
+fan | fan
+air conditioner | fan
+fridge humming | hum
+electrical hum | hum
+electric sparks | crack
+fluorescent light buzzing | hum
+water dripping | dripping
+running tap | water
+water draining | water
+shower | water
+toilet flushing | toilet flush
+urinating | water
+bathtub filling | water
+stream or brook | water
+waterfall | water
+fountain | water
+water bubbling | water
+underwater | water
+splashing | splash
+diving into water | splash
+sloshing | water
+squishing | water
+water pump | water
+garden hose or sprinkler | spray
+spray can | spray
+sea waves | waves
+rain | rain
+rain on a roof or tent | rain
+hail | rain
+thunder | thunder
+wind howling | wind
+wind in leaves | wind
+tornado or hurricane | wind
+volcano or lava | rumble
+earthquake rumble | rumble
+fire crackling | fire
+blowtorch or gas burner | fire
+car passing by | vehicle
+traffic | vehicle
+car engine starting | engine
+car failing to start | engine
+engine revving | engine
+engine idling | engine
+inside a moving car | vehicle
+race cars | vehicle
+car crash | breaking
+car braking or skidding | tire squeal
+car horn | car horn
+car alarm | car alarm
+indicator ticking | clock ticking
+windscreen wipers | scraping
+seat belt | clicking
+truck | vehicle
+bus | vehicle
+motorcycle | motorcycle
+snowmobile | motorcycle
+tractor | engine
+excavator or bulldozer | engine
+bicycle | bicycle
+bicycle bell | bicycle bell
+ambulance siren | siren
+police siren | siren
+fire engine siren | siren
+air raid siren | siren
+siren | siren
+reversing beeper | reversing beeps
+train passing | train
+steam train | train
+inside a train | train
+subway train | train
+tram | train
+train horn | train horn
+train wheels squealing | train
+level crossing bell | bell
+station announcement | speech
+jet plane flying over | aircraft
+propeller plane | aircraft
+inside an aeroplane | aircraft
+plane taking off or landing | aircraft
+fighter jet | aircraft
+helicopter | helicopter
+drone flying | aircraft
+rocket launch | rumble
+boat engine | boat
+rowing | water
+sailing boat | boat
+ship horn | foghorn
+air horn | car horn
+vuvuzela or party horn | car horn
+lift | hum
+escalator | hum
+construction site | power tool
+drill | power tool
+circular saw | power tool
+angle grinder | power tool
+sander | power tool
+router or lathe | power tool
+hand saw | sawing
+sanding or filing | scraping
+hammering | hammering
+blacksmith's anvil | clang
+jackhammer | jackhammer
+chainsaw | chainsaw
+chopping wood | chopping
+tree falling | crack
+lawn mower | lawn mower
+hedge trimmer or strimmer | power tool
+leaf blower | power tool
+digging | scraping
+welding | static
+compressed air | steam
+steam hissing | steam
+air leaking or tyre deflating | steam
+balloon | crack
+generator | engine
+factory machinery | engine
+servo or robot motor | hum
+hard drive | clicking
+printer | printer
+dial-up modem | phone tone
+vending machine | thump
+slot machine or arcade | video game
+camera shutter | camera shutter
+film projector | clicking
+clock ticking | clock ticking
+clock chiming | bell
+cuckoo clock | bird
+metronome | clock ticking
+wind-up toy | clicking
+music box | music
+alarm clock | alarm
+smoke alarm | alarm
+buzzer | alarm
+burglar alarm | alarm
+kitchen timer | alarm
+hospital monitor | beep
+supermarket scanner | beep
+phone ringing | phone ringing
+mobile phone buzzing | phone ringing
+phone dialling | phone tone
+phone hang-up | phone tone
+notification sound | beep
+answer buzzer or success jingle | beep
+radio tuning | static
+walkie-talkie | static
+morse code | beep
+geiger counter | clicking
+vinyl crackle | static
+record scratching | music
+cassette player | clicking
+microphone feedback | squeal
+tv static | static
+gunshot | gunshot
+machine gun | gunshot
+gun cocking or reloading | clicking
+bullet ricochet | gunshot
+shell casing falling | clang
+cannon or artillery | gunshot
+toy or cap gun | gunshot
+explosion | explosion
+fireworks | fireworks
+firecrackers | fireworks
+sword clash | clang
+sword drawn | scraping
+knife sharpening | scraping
+arrow or bow | whoosh
+whip crack | whoosh
+whoosh or swing | whoosh
+stab or gore | thump
+chain rattling | clang
+metal clang | clang
+metal dropped on the floor | clang
+metal scraping | scraping
+metal spring | boing
+ruler twang | boing
+wood knock | tapping
+heavy object thud | thump
+stone sliding or grinding | scraping
+plastic impact | thump
+suitcase wheels | rumble
+marbles rolling | rumble
+bag or backpack | crumpling
+squeaky toy | squeal
+rubbing glass or balloon squeak | squeal
+squeaking | squeal
+pills in a bottle | clang
+salt or rice shaker | clang
+sand | scraping
+wind chimes | bell
+church bells | bell
+hand bell | bell
+service bell | bell
+school bell | bell
+sleigh or jingle bells | bell
+singing bowl | bell
+gong | bell
+referee whistle | whistle
+slide whistle | whistle
+person whistling | whistling
+dog whistle or bird call | whistle
+steam whistle | train horn
+muezzin's call to prayer | singing
+monks chanting | singing
+choir | singing
+man singing | singing
+woman singing | singing
+child singing | singing
+humming | singing
+rapping | singing
+beatboxing | singing
+ufo or spaceship | hum
+laser or sci-fi gun | beep
+lightsaber | hum
+teleport or magic spell | whoosh
+robot voice or beeps | beep
+computer or spaceship beeps | beep
+retro video game sound | video game
+game over sound | video game
+glitch or data noise | static
+deep bass drop or sub boom | explosion
+riser | whoosh
+spray of gravel | scraping
+theremin | music
+didgeridoo | music
+kalimba | music
+bagpipes | music
+accordion | music
+harmonica | music
+ukulele | music
+banjo | music
+mandolin | music
+sitar | music
+erhu | music
+harp | music
+harpsichord | music
+zither or koto | music
+violin | music
+viola | music
+cello | music
+double bass | music
+acoustic guitar | music
+electric guitar | music
+steel or slide guitar | music
+bass guitar | music
+piano | music
+electric piano | music
+pipe or hammond organ | music
+synthesizer | music
+flute | music
+recorder or ocarina | music
+clarinet | music
+oboe or bassoon | music
+saxophone | music
+trumpet | music
+trombone | music
+french horn | music
+tuba | music
+shofar or horn call | music
+xylophone or marimba | music
+glockenspiel | music
+steel drum or handpan | music
+drum kit | music
+bongos or congas | music
+djembe | music
+tabla | music
+timpani | music
+taiko or big drum | music
+tambourine | music
+cymbal | music
+shaker or maracas | music
+castanets, claves or wood block | music
+guiro or washboard | music
+triangle | music
+jaw harp | music
+tuning fork | bell
+orchestra | music
+electronic beat | music
+ambient drone | music

@@ -1,0 +1,447 @@
+Accelerating
+Air brake
+Air conditioning
+Air horn
+Aircraft
+Aircraft engine
+Alarm
+Alarm clock
+Alert
+Ambulance (siren)
+Animal
+Applause
+Arrow
+Artillery fire
+Audio logo
+Babbling
+Baby cry
+Baby laughter
+Background noise
+Bang
+Bark
+Basketball bounce
+Bathroom sounds
+Bathtub (filling or washing)
+Battle cry
+Bee
+Beep
+Bell
+Bellow
+Belly laugh
+Bicycle bell
+Bicycle
+Bird
+Bird flight
+Bird vocalization
+Biting
+Bleat
+Blender
+Boat
+Boiling
+Boing
+Booing
+Boom
+Bouncing
+Bow-wow
+Breaking
+Breathing
+Brief tone
+Burping
+Burst
+Bus
+Busy signal
+Buzz
+Buzzer
+Cacophony
+Camera
+Canidae
+Cap gun
+Car
+Car alarm
+Car passing by
+Carbon monoxide detector
+Cart
+Cash register
+Cat
+Caterwaul
+Cattle
+Caw
+Cellphone buzz
+Chain
+Chainsaw
+Change ringing (campanology)
+Channel
+Chant
+Cheering
+Chewing
+Chicken
+Child singing
+Child speech
+Children playing
+Children shouting
+Chime
+Chipmunk
+Chirp tone
+Chirp
+Choir
+Chop
+Chopping (food)
+Chorus effect
+Chuckle
+Church bell
+Civil defense siren
+Clang
+Clapping
+Clatter
+Clickety-clack
+Clicking
+Clip-clop
+Clock
+Cluck
+Clunk
+Coin (dropping)
+Computer keyboard
+Conversation
+Coo
+Cough
+Cowbell
+Crack
+Crackle
+Creak
+Cricket
+Croak
+Crockery breaking and smashing
+Crow
+Crowd
+Crowing
+Crumpling
+Crunch
+Crushing
+Crying
+Cupboard open or close
+Cutlery
+Deformable shell
+Dental drill
+Dial tone
+Digestive
+Ding
+Ding-dong
+Dishes
+Distortion
+Dog
+Domestic animals
+Dong
+Donkey
+Door
+Doorbell
+Drawer open or close
+Drill
+Drip
+Duck call (hunting tool)
+Ducks
+Echo
+Effects unit
+Electric rotor drone
+Electric shaver
+Electric toothbrush
+Electronic tuner
+Emergency vehicle
+Engine
+Engine knocking
+Engine starting
+Environmental noise
+Error signal
+Eruption
+Explosion
+Fart
+Female singing
+Female speech
+Filing (rasp)
+Fill (with liquid)
+Finger snapping
+Fire
+Fire alarm
+Fire engine
+Firecracker
+Fireworks
+Fixed-wing aircraft
+Fizz
+Flap
+Fly
+Foghorn
+Fowl
+Frog
+Frying (food)
+Fusillade
+Gargling
+Gasp
+Gears
+Generic impact sounds
+Giggle
+Glass
+Chink
+Shatter
+Goat
+Gobble
+Grind
+Groan
+Growling
+Grunt
+Gull
+Gunshot
+Gurgling
+Gush
+Hair dryer
+Hammer
+Hands
+Heart sounds
+Heavy engine (low frequency)
+Helicopter
+Hiccup
+Hiss
+Honk
+Hoot
+Horse
+Howl
+Howl (wind)
+Hubbub
+Hum
+Human group actions
+Human locomotion
+Human sounds
+Human voice
+Humming
+Ice cream truck
+Idling
+Insect
+Inside
+Inside
+Inside
+Jackhammer
+Jet engine
+Jingle bell
+Jingle
+Kettle whistle
+Keypress tone
+Keys jangling
+Kitchen and dining room sounds
+Knife
+Knock
+Laughter
+Lawn mower
+Light engine (high frequency)
+Liquid
+Livestock
+Lock
+Machine gun
+Mains hum
+Male singing
+Male speech
+Mantra
+Mechanical bell
+Mechanical fan
+Mechanisms
+Medium engine (mid frequency)
+Meow
+Microphone
+Microwave oven
+Moo
+Mosquito
+Motor vehicle (road)
+Motorboat
+Motorcycle
+Mouse
+Music
+Narration
+Neigh
+Noise
+Non-motorized land vehicle
+Ocean
+Oink
+Other sourceless
+Outside
+Owl
+Packing tape
+Pant
+Pant (dog)
+Paper rustling
+Patter
+Pig
+Pigeon
+Ping
+Plop
+Police car (siren)
+Pour
+Power saw
+Power tool
+Power windows
+Printer
+Propeller
+Puff
+Pulleys
+Pulse
+Pump (liquid)
+Purr
+Quack
+Race car
+Radio
+Rail transport
+Railroad car
+Rain
+Rain on surface
+Raindrop
+Rapping
+Ratchet
+Rattle
+Refrigerator
+Respiratory sounds
+Reverberation
+Reversing beeps
+Ringing tone
+Ringtone
+Roar
+Roaring cats (lions
+Rodents
+Roll
+Rowboat
+Rub
+Rumble
+Run
+Rustle
+Sailboat
+Sanding
+Sawing
+Scissors
+Scrape
+Scratch
+Screaming
+Screech
+Sewing machine
+Sheep
+Ship
+Shout
+Shower
+Shuffle
+Shuffling cards
+Sigh
+Sine wave
+Singing
+Single-lens reflex camera
+Sink (filling or washing)
+Siren
+Sizzle
+Skateboard
+Slam
+Slap
+Sliding door
+Slosh
+Slurp
+Smash
+Smoke detector
+Snake
+Snap
+Sneeze
+Snicker
+Sniff
+Snoring
+Snort
+Snort (horse)
+Sonar
+Sonic boom
+Sound effect
+Sound equipment
+Sound reproduction
+Speech
+Speech synthesizer
+Splash
+Splinter
+Spray
+Squawk
+Squeak
+Squeal
+Squish
+Stairs
+Static
+Steam
+Steam whistle
+Stir
+Stomach rumble
+Stomp
+Stream
+Subway
+Surface contact
+Sweeping
+Synthetic singing
+Tap
+Tap dance
+Tape hiss
+Tearing
+Telephone
+Telephone bell ringing
+Telephone dialing
+Television
+Throat clearing
+Thump
+Thunder
+Thunderstorm
+Thunk
+Tick
+Tick-tock
+Tire squeal
+Toilet flush
+Tools
+Toothbrush
+Traffic noise
+Train
+Train horn
+Train wheels squealing
+Train whistle
+Trickle
+Truck
+Tuning fork
+Turkey
+Typewriter
+Typing
+Unknown sound
+Vacuum cleaner
+Vehicle
+Vehicle horn
+Velcro
+Video game sound
+Wail
+Walk
+Washing machine
+Water
+Water tap
+Waterfall
+Waves
+Whack
+Whale vocalization
+Wheeze
+Whimper
+Whimper (dog)
+Whip
+Whir
+Whispering
+Whistle
+Whistling
+White noise
+Whoop
+Whoosh
+Wild animals
+Wildfire
+Wind
+Wind chime
+Wind noise (microphone)
+Windscreen wiper
+Wobble
+Wolf-whistling
+Wood
+Writing
+Yak
+Yawn
+Yell
+Yip
+Yodeling
+Zing
+Zipper (clothing)

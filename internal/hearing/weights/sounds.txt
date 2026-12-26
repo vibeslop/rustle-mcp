@@ -1,0 +1,145 @@
+# How the model's labels become the sounds Rustle reports, one sound per line:
+#   sound: labels | sounds that are only a vaguer name for this one
+# Labels of one sound are tracked together, so a dog that barks, yips and barks is one
+# event, named after its strongest label. "Label=name" sets the name; "-" keeps the sound's.
+# Labels not listed are never reported: places, moods and catch-alls such as "Sound
+# effect", which the model scores but nobody could act on.
+speech: Speech, Male speech=-, Female speech=-, Child speech=child speaking, Conversation=-, Narration=-, Babbling=babbling, Speech synthesizer=-, Chatter=chatter, Hubbub=chatter
+whispering: Whispering | speech
+shouting: Shout, Bellow=-, Whoop, Yell=-, Battle cry, Children shouting | speech, crowd
+screaming: Screaming | shouting, speech
+laughter: Laughter, Baby laughter, Giggle=giggling, Snicker=-, Belly laugh=-, Chuckle=chuckling
+crying: Crying, Baby cry=baby crying, Whimper=whimpering, Wail=wailing | speech
+sigh: Sigh, Yawn=yawning | breathing
+singing: Singing, Choir, Yodeling, Chant=chanting, Mantra=chanting, Male singing=-, Female singing=-, Child singing=child singing, Synthetic singing=-, Rapping, Humming, A capella=-, Vocal music=-
+groan: Groan, Grunt
+whistling: Whistling, Wolf-whistling=-
+breathing: Breathing, Wheeze=wheezing, Gasp, Pant=panting, Snort
+snoring: Snoring | breathing
+cough: Cough=coughing, Throat clearing=throat clearing
+sneeze: Sneeze
+sniffing: Sniff | breathing
+footsteps: Walk=-, Run=running footsteps, Shuffle=-, Stomp=stomping, Stairs=footsteps on stairs, Human locomotion=-, Tap dance=tap dancing
+chewing: Chewing, Biting=-, Slurp=slurping
+gargling: Gargling
+burp: Burping=-, Hiccup=hiccup
+fart: Fart
+stomach rumble: Stomach rumble
+finger snapping: Finger snapping | applause
+heartbeat: Heart sounds=-, Heart murmur=-
+applause: Applause, Clapping=clapping, Hands=clapping | crowd
+cheering: Cheering | crowd, shouting, speech
+crowd: Crowd | speech
+children playing: Children playing | speech, crowd
+animal: Animal, Domestic animals=-, Livestock=-, Wild animals=-, Canidae=-
+dog: Dog, Bark=dog barking, Yip=dog barking, Howl=howling, Bow-wow=dog barking, Growling=dog growling, Whimper (dog)=dog whimpering, Pant (dog)=dog panting | animal
+cat: Cat, Purr=cat purring, Meow=cat meowing, Caterwaul=cat yowling | animal
+horse: Horse, Clip-clop=hooves, Neigh=horse neighing, Snort (horse)=horse snorting | animal, footsteps
+cow: Cattle=-, Moo=cow mooing, Yak | animal
+pig: Pig, Oink=pig oinking | animal
+goat or sheep: Goat, Bleat=bleating, Sheep | animal
+chicken: Fowl=-, Chicken, Cluck=chicken clucking, Crowing=rooster crowing, Turkey, Gobble=turkey | bird, animal
+duck or goose: Duck, Quack=duck quacking, Goose, Honk=goose honking, Ducks=-, Duck call (hunting tool)=duck call | bird, animal
+roar: Roaring cats (lions=-, Roar | animal
+bird: Bird, Bird vocalization=birdsong, Chirp=birds chirping, Squawk=bird squawking, Pigeon, Coo=pigeon cooing, Crow, Caw=crow cawing, Owl, Hoot=owl hooting, Bird flight=wings flapping, Gull=gulls | animal
+rodent: Rodents=-, Mouse=-, Chipmunk | animal
+insect: Insect, Cricket=crickets, Mosquito=buzzing insect, Fly=buzzing insect, Buzz=buzzing, Bee=buzzing insect | animal
+frog: Frog, Croak=frog croaking | animal
+snake: Snake, Rattle=rattling | animal
+whale: Whale vocalization=- | animal
+music: Music, Musical instrument=-, Plucked string instrument=-, Guitar, Electric guitar, Bass guitar, Acoustic guitar, Steel guitar, Tapping (guitar technique)=-, Strum=guitar, Banjo, Sitar, Mandolin, Zither, Ukulele, Keyboard (musical)=keyboard, Piano, Electric piano, Organ, Electronic organ=organ, Hammond organ=organ, Synthesizer, Sampler=-, Harpsichord, Percussion, Drum kit=drums, Drum machine=drums, Drum=drums, Snare drum=drums, Rimshot=drums, Drum roll, Bass drum=drums, Timpani, Tabla, Cymbal, Hi-hat=drums, Wood block, Tambourine, Rattle (instrument)=-, Maraca, Gong, Tubular bells, Mallet percussion=mallets, Marimba, Glockenspiel, Vibraphone, Steelpan, Orchestra, Brass instrument=brass, French horn, Trumpet, Trombone, Bowed string instrument=strings, String section=strings, Violin, Pizzicato=strings, Cello, Double bass, Wind instrument=woodwind, Flute, Saxophone, Clarinet, Harp, Harmonica, Accordion, Bagpipes, Didgeridoo, Shofar, Singing bowl, Scratching (performance technique)=turntable scratching, Beatboxing, Pop music=pop, Hip hop music=hip hop, Rock music=rock, Heavy metal, Punk rock, Grunge=rock, Progressive rock=rock, Rock and roll=rock, Psychedelic rock=rock, Rhythm and blues, Soul music=soul, Reggae, Country, Swing music=swing, Bluegrass, Funk, Folk music=folk, Jazz, Disco, Classical music=classical, Opera, Electronic music=electronic, House music=electronic, Techno=electronic, Dubstep=electronic, Drum and bass=electronic, Electronica=electronic, Electronic dance music=electronic, Ambient music=ambient, Trance music=electronic, Salsa music=salsa, Flamenco, Blues, Gospel music=gospel, Ska, Background music=-, Theme music=-, Jingle (music)=-, Soundtrack music=-, Song=-, Video game music=-, Dance music=-, Theremin
+bell: Bell, Church bell, Jingle bell=jingle bells, Tuning fork, Chime, Wind chime, Change ringing (campanology)=church bells, Cowbell, Mechanical bell=-, Dong=- | music
+bicycle bell: Bicycle bell | bell
+wind: Wind, Rustling leaves, Wind noise (microphone)=wind on the microphone, Howl (wind)=howling wind
+thunder: Thunderstorm, Thunder | rain, wind
+water: Water, Liquid=-, Gurgling, Slosh=sloshing, Trickle=trickling, Gush=-, Fill (with liquid)=-, Pour=pouring, Water tap=running tap, Sink (filling or washing)=running tap, Bathtub (filling or washing)=-, Stream, Waterfall, Pump (liquid)=-, Squish=-, Shower
+rain: Rain, Raindrop, Rain on surface=rain | water
+waves: Ocean=-, Waves | water, wind
+steam: Steam, Hiss=hissing, Fizz=fizzing
+dripping: Drip=- | water
+splash: Splash=splashing | water
+spray: Spray
+boiling: Boiling | water
+toilet flush: Toilet flush | water
+fire: Fire, Crackle=crackling, Wildfire=-
+vehicle: Vehicle, Motor vehicle (road)=-, Car, Car passing by, Truck, Bus, Traffic noise, Ice cream truck, Accelerating=engine revving, Race car | engine
+boat: Boat, Sailboat=-, Rowboat=-, Motorboat, Ship | vehicle, water, engine
+car horn: Vehicle horn=-, Toot=-, Air horn | vehicle
+car alarm: Car alarm | vehicle, alarm, car horn
+tire squeal: Skidding=-, Tire squeal | vehicle
+air brake: Air brake | vehicle
+reversing beeps: Reversing beeps | vehicle, beep
+siren: Siren, Emergency vehicle=-, Police car (siren)=-, Ambulance (siren)=-, Fire engine=-, Civil defense siren | vehicle, alarm
+motorcycle: Motorcycle | vehicle, engine
+train: Rail transport=-, Train, Railroad car=-, Train wheels squealing, Subway | vehicle
+train horn: Train whistle, Train horn, Steam whistle | train, vehicle, car horn
+aircraft: Aircraft, Aircraft engine=-, Jet engine, Propeller=propeller aircraft, Fixed-wing aircraft=-, Electric rotor drone=drone | vehicle, engine
+helicopter: Helicopter | aircraft, vehicle, engine
+bicycle: Bicycle | vehicle
+skateboard: Skateboard | vehicle
+engine: Engine, Light engine (high frequency)=-, Medium engine (mid frequency)=-, Heavy engine (low frequency)=-, Engine knocking=-, Engine starting, Idling=engine idling
+dental drill: Dental drill | power tool
+lawn mower: Lawn mower | engine, vehicle, power tool
+chainsaw: Chainsaw | engine, power tool, vehicle
+door: Door, Sliding door, Slam=door slam, Cupboard open or close=cupboard, Drawer open or close=drawer, Squeak=squeaking, Creak=creaking, Lock
+doorbell: Doorbell, Ding-dong=- | bell, door
+knocking: Knock | door, tapping
+tapping: Tap
+dishes: Dishes, Cutlery=dishes, Chink=clinking | glass
+chopping: Chopping (food), Chop
+frying: Frying (food), Sizzle=sizzling
+microwave: Microwave oven=-
+blender: Blender | power tool
+hair dryer: Hair dryer | vacuum cleaner
+tooth brushing: Toothbrush=-, Electric toothbrush | scraping
+vacuum cleaner: Vacuum cleaner
+zipper: Zipper (clothing)
+keys jangling: Keys jangling, Jingle=jingling
+coins: Coin (dropping)=-
+scissors: Scissors
+electric shaver: Electric shaver
+card shuffling: Shuffling cards=-
+typing: Typing, Typewriter, Computer keyboard=- | clicking, tapping
+writing: Writing | scraping
+alarm: Alarm, Buzzer, Smoke detector=smoke alarm, Fire alarm, Alarm clock, Alert=-, Carbon monoxide detector=smoke alarm | beep
+phone ringing: Telephone=-, Telephone bell ringing=-, Ringtone=ringtone, Cellphone buzz=phone buzzing | bell, music, alarm
+phone tone: Telephone dialing=phone dialing, Dial tone, Ringing tone=-, Keypress tone=- | beep
+foghorn: Foghorn
+whistle: Whistle, Kettle whistle
+clock ticking: Clock=-, Tick=ticking, Tick-tock=- | clicking
+ratchet: Ratchet
+sewing machine: Sewing machine
+fan: Mechanical fan=-, Air conditioning, Refrigerator
+cash register: Cash register
+printer: Printer
+camera shutter: Camera=-, Single-lens reflex camera=- | clicking
+hammering: Hammer=- | tapping, thump
+jackhammer: Jackhammer | power tool
+sawing: Sawing | scraping
+scraping: Filing (rasp)=-, Sanding, Scratch=scratching, Scrape, Rub=rubbing, Grind=grinding, Sweeping, Windscreen wiper=windscreen wipers
+power tool: Power tool, Drill, Tools=-, Power saw
+gunshot: Gunshot, Machine gun=gunfire, Fusillade=gunfire, Artillery fire=artillery, Cap gun=- | explosion, thump
+explosion: Explosion, Boom=boom, Eruption=-, Sonic boom | thump
+fireworks: Fireworks, Firecracker=firecrackers | explosion, gunshot
+crack: Crack, Splinter=splintering, Burst=pop, Snap=snapping
+breaking: Breaking, Shatter=shattering, Smash=smashing, Crockery breaking and smashing=breaking dishes | glass, thump, dishes
+glass: Glass
+sonar: Sonar | beep
+whoosh: Whoosh, Arrow=-, Whip, Flap=flapping
+thump: Thump, Thunk=-, Bang, Slap, Whack, Clunk=-
+ball bouncing: Basketball bounce, Bouncing=- | thump
+crumpling: Crumpling, Crushing=crushing, Crunch=crunching, Tearing=tearing, Rustle=rustling, Paper rustling
+beep: Beep, Busy signal=-, Ping, Ding, Chirp tone=tone sweep, Sine wave=tone, Brief tone=-, Error signal=-
+clang: Clang=clanging, Clatter=clattering, Chain=rattling chain
+squeal: Squeal, Screech=screeching
+clicking: Clicking=-, Clickety-clack=clacking
+rumble: Rumble
+plop: Plop
+hum: Hum, Mains hum, Whir=whirring, Vibration=vibration
+boing: Boing, Zing=-
+static: Static, White noise=-, Pink noise=-, Distortion=distortion, Tape hiss
+booing: Booing | crowd, shouting, speech
+donkey: Donkey | animal
+tape: Packing tape=-, Velcro=velcro
+video game: Video game sound=- | beep, music
+washing machine: Washing machine

@@ -1,0 +1,61 @@
+#include "textflag.h"
+
+// func kernel(k int, a, b, c *float32, stride int)
+//
+// V0-V15 accumulate 4 rows of 16 columns. V16-V19 hold a row of b.
+// Load a's four scalars just once. The by-element form of FMLA broadcasts
+// a lane of V20 in the multiply itself. Go's assembler needs its encoding.
+TEXT ·kernel(SB), NOSPLIT, $0-40
+	MOVD k+0(FP), R0
+	MOVD a+8(FP), R1
+	MOVD b+16(FP), R2
+	MOVD c+24(FP), R3
+	MOVD stride+32(FP), R4
+	LSL  $2, R4
+	VEOR V0.B16, V0.B16, V0.B16
+	VEOR V1.B16, V1.B16, V1.B16
+	VEOR V2.B16, V2.B16, V2.B16
+	VEOR V3.B16, V3.B16, V3.B16
+	VEOR V4.B16, V4.B16, V4.B16
+	VEOR V5.B16, V5.B16, V5.B16
+	VEOR V6.B16, V6.B16, V6.B16
+	VEOR V7.B16, V7.B16, V7.B16
+	VEOR V8.B16, V8.B16, V8.B16
+	VEOR V9.B16, V9.B16, V9.B16
+	VEOR V10.B16, V10.B16, V10.B16
+	VEOR V11.B16, V11.B16, V11.B16
+	VEOR V12.B16, V12.B16, V12.B16
+	VEOR V13.B16, V13.B16, V13.B16
+	VEOR V14.B16, V14.B16, V14.B16
+	VEOR V15.B16, V15.B16, V15.B16
+
+loop:
+	VLD1.P  64(R2), [V16.S4, V17.S4, V18.S4, V19.S4]
+	VLD1.P  16(R1), [V20.S4]
+	WORD $0x4f941200 // VFMLA V20.S[0], V16.S4, V0.S4
+	WORD $0x4f941221 // VFMLA V20.S[0], V17.S4, V1.S4
+	WORD $0x4f941242 // VFMLA V20.S[0], V18.S4, V2.S4
+	WORD $0x4f941263 // VFMLA V20.S[0], V19.S4, V3.S4
+	WORD $0x4fb41204 // VFMLA V20.S[1], V16.S4, V4.S4
+	WORD $0x4fb41225 // VFMLA V20.S[1], V17.S4, V5.S4
+	WORD $0x4fb41246 // VFMLA V20.S[1], V18.S4, V6.S4
+	WORD $0x4fb41267 // VFMLA V20.S[1], V19.S4, V7.S4
+	WORD $0x4f941a08 // VFMLA V20.S[2], V16.S4, V8.S4
+	WORD $0x4f941a29 // VFMLA V20.S[2], V17.S4, V9.S4
+	WORD $0x4f941a4a // VFMLA V20.S[2], V18.S4, V10.S4
+	WORD $0x4f941a6b // VFMLA V20.S[2], V19.S4, V11.S4
+	WORD $0x4fb41a0c // VFMLA V20.S[3], V16.S4, V12.S4
+	WORD $0x4fb41a2d // VFMLA V20.S[3], V17.S4, V13.S4
+	WORD $0x4fb41a4e // VFMLA V20.S[3], V18.S4, V14.S4
+	WORD $0x4fb41a6f // VFMLA V20.S[3], V19.S4, V15.S4
+	SUBS    $1, R0
+	BNE     loop
+
+	VST1 [V0.S4, V1.S4, V2.S4, V3.S4], (R3)
+	ADD  R4, R3
+	VST1 [V4.S4, V5.S4, V6.S4, V7.S4], (R3)
+	ADD  R4, R3
+	VST1 [V8.S4, V9.S4, V10.S4, V11.S4], (R3)
+	ADD  R4, R3
+	VST1 [V12.S4, V13.S4, V14.S4, V15.S4], (R3)
+	RET
