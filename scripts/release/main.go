@@ -5,7 +5,7 @@
 //	go run ./scripts/release package v2.0.0 dist      # an MCP bundle per platform, and server.json
 //
 // package reads the folders the release workflow builds (rustle-mcp_<os>_<arch>/, each
-// with the binary) and writes rustle-mcp_<os>_<arch>.mcpb and server.json into dist.
+// with the binary and LICENSE) and writes rustle-mcp_<os>_<arch>.mcpb and server.json into dist.
 package main
 
 import (
@@ -34,7 +34,7 @@ const (
 	serverSchema = "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json"
 	// manifestVersion is the MCPB manifest format (github.com/modelcontextprotocol/mcpb).
 	manifestVersion = "0.4"
-	summary         = "Lets AI agents watch videos: frames and speech from YouTube, web pages, media URLs and files."
+	summary         = "Watch video and hear speech and sounds from YouTube, web pages, media URLs and local files."
 )
 
 // platforms are the release's targets, in the order the workflow builds them.
@@ -116,7 +116,11 @@ func pack(version, from, dist string) error {
 		if err != nil {
 			return err
 		}
-		bundle, err := mcpb(plain, p.goos, binary, program, listed)
+		license, err := os.ReadFile(filepath.Join(from, name, "LICENSE"))
+		if err != nil {
+			return err
+		}
+		bundle, err := mcpb(plain, p.goos, binary, program, license, listed)
 		if err != nil {
 			return err
 		}
@@ -161,9 +165,9 @@ func toolList() ([]any, error) {
 	return listed, nil
 }
 
-// mcpb is a bundle for one platform: a zip of manifest.json and the binary under server/.
+// mcpb bundles the manifest, notices and one platform's executable.
 // The manifest names one platform, since each bundle holds that platform's binary only.
-func mcpb(version, goos, binary string, program []byte, listed []any) ([]byte, error) {
+func mcpb(version, goos, binary string, program, license []byte, listed []any) ([]byte, error) {
 	platform := goos
 	if goos == "windows" {
 		platform = "win32"
@@ -197,7 +201,11 @@ func mcpb(version, goos, binary string, program []byte, listed []any) ([]byte, e
 		name string
 		mode os.FileMode
 		data []byte
-	}{{"manifest.json", 0o644, append(data, '\n')}, {"server/" + binary, 0o755, program}} {
+	}{
+		{"manifest.json", 0o644, append(data, '\n')},
+		{"LICENSE", 0o644, license},
+		{"server/" + binary, 0o755, program},
+	} {
 		h := &zip.FileHeader{Name: f.name, Method: zip.Deflate}
 		h.SetMode(f.mode)
 		w, err := z.CreateHeader(h)

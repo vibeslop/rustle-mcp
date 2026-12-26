@@ -43,6 +43,8 @@ jobs:
         run: |
           version="${TAG#v}"
           mkdir dist
+          bash scripts/release/licenses.sh > LICENSE.dependencies
+          go run . --licenses > "$RUNNER_TEMP/LICENSE"
           # Names without the version, so releases/latest/download/<name> always finds the newest.
           for target in darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 windows/amd64 windows/arm64; do
             os=${target%/*}; arch=${target#*/}
@@ -50,7 +52,7 @@ jobs:
             mkdir "$name"
             binary=rustle-mcp; [ "$os" = windows ] && binary=rustle-mcp.exe
             GOOS=$os GOARCH=$arch CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$version" -o "$name/$binary" .
-            cp LICENSE README.md "$name/"
+            cp "$RUNNER_TEMP/LICENSE" README.md "$name/"
             if [ "$os" = windows ]; then zip -qr "dist/$name.zip" "$name"; else tar -czf "dist/$name.tar.gz" "$name"; fi
           done
           # An MCP bundle per platform, and server.json for the MCP Registry, versioned by the tag.

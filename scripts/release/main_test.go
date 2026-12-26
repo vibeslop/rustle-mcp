@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -56,6 +57,7 @@ func TestSectionIsTheTagsNotesOnly(t *testing.T) {
 
 func TestPackWritesABundlePerPlatformAndServerJSON(t *testing.T) {
 	from, dist := t.TempDir(), t.TempDir()
+	const license = "Rustle and third-party notices"
 	for _, p := range platforms {
 		binary := "rustle-mcp"
 		if p.goos == "windows" {
@@ -63,6 +65,9 @@ func TestPackWritesABundlePerPlatformAndServerJSON(t *testing.T) {
 		}
 		dir := filepath.Join(from, "rustle-mcp_"+p.goos+"_"+p.goarch)
 		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "LICENSE"), []byte(license), 0o644); err != nil {
 			t.Fatal(err)
 		}
 		if err := os.WriteFile(filepath.Join(dir, binary), []byte(p.goos+"/"+p.goarch), 0o755); err != nil {
@@ -109,6 +114,10 @@ func TestPackWritesABundlePerPlatformAndServerJSON(t *testing.T) {
 		files := map[string]*zip.File{}
 		for _, f := range z.File {
 			files[f.Name] = f
+		}
+		notices, err := fs.ReadFile(z, "LICENSE")
+		if err != nil || string(notices) != license {
+			t.Fatalf("%s: LICENSE = %q, %v", file, notices, err)
 		}
 		var manifest struct {
 			Version string
