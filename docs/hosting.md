@@ -1,33 +1,28 @@
 # Hosting
 
-Rustle usually runs on your computer, started by your agent. Some agents can't start a program on your computer, claude.ai among them. For those, Rustle can run on a server and offer the same tools over HTTP, at a private address.
+Run Rustle over HTTP if your agent can’t start a local program. The server fetches and decodes media, runs the sound models, and caches the results. Your agent receives frames and text.
 
-## On Vercel, in one command
+## Deploy to Vercel
 
-```sh
-rustle-mcp deploy
-```
+Run `rustle-mcp deploy`. Rustle uses the installed Vercel CLI or runs it through `npx`. Sign in to Vercel if prompted.
 
-It logs you in to Vercel if you aren't already (through the Vercel CLI, which Node's `npx` fetches), puts Rustle on Vercel's free plan, checks that YouTube answers it, and prints the server's address.
+The command deploys two servers, checks YouTube access from both, and prints one address for your clients. Keep the address private. It contains the access token.
 
-To connect claude.ai, open Settings, then Connectors, add a custom connector, paste the address and choose No sign-in. For Claude Code, Codex and Cursor, the command prints a line to run.
+- On claude.ai, open **Connectors** and choose **Add custom connector**. Paste the full address, continue, and select **No sign-in**. [Claude’s connector guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) covers organization settings.
+- For Claude Code, Codex, or Cursor, use the command or configuration that `deploy` prints.
 
-The server runs the version of Rustle that deployed it. After you update Rustle, run the command again; the address stays the same. `--name` sets the Vercel project's name (`rustle-mcp` by default), and `--region` the region it runs in (`fra1`, Frankfurt, by default).
+From a Rustle checkout, `deploy` builds that checkout. Elsewhere, a release binary deploys its own version. After updating, run `deploy` again on the same machine with the same project name to reuse the saved token.
 
-## Why it goes through Cloudflare
+`--name` sets the project name, which defaults to `rustle-mcp`. `--region` sets the primary region, which defaults to Frankfurt (`fra1`). The backup runs in Washington (`iad1`), or in Frankfurt if Washington is primary.
 
-YouTube often refuses requests from hosting providers. By default, hosted Rustle sends external requests through a built-in WireGuard tunnel. The first time it needs the tunnel, Rustle registers a Cloudflare WARP device. It can reuse the saved profile on later runs.
+## How Rustle reaches YouTube
 
-How far YouTube trusts WARP depends on the region and changes over time: in October 2026 it accepted WARP's exits in six of the ten regions we tried. So `deploy` sets up two servers: one in your region, and a backup in Washington, or in Frankfurt if yours is Washington. When YouTube refuses one, it hands the call to the other and returns that answer.
+YouTube sometimes rejects requests from hosting providers. By default, hosted Rustle routes external requests through a built-in WireGuard tunnel. It registers a Cloudflare WARP device when it first needs the tunnel and can reuse the saved profile. If YouTube still refuses a request, Rustle can pass the call to the backup server.
 
-## On other hosts
+## Run Rustle on another host
 
-Any host that runs containers, such as Railway or Render, can build the repository's `Dockerfile`. Set `RUSTLE_TOKEN` to a long random string; the address is then `https://your-host/mcp/<token>`. Opening that address in a browser shows how to connect each client.
+Build the repository’s `Dockerfile` or run `rustle-mcp http`. Set `RUSTLE_TOKEN` to a long random string. Rustle listens on `PORT`, which defaults to `8080`.
 
-`RUSTLE_BACKUP` can name a second server's address, to take the calls YouTube refuses. `HTTPS_PROXY` can name a proxy, such as a paid residential one, which Rustle then uses only while YouTube refuses the tunnel. [Configuration](configuration.md) lists every setting.
+Open `https://your-host/` for connection instructions. Give your client `https://your-host/mcp/<token>` or send the token as a bearer token.
 
-## What changes on a server
-
-Local files are off unless `RUSTLE_MEDIA_ROOTS` names folders on the server.
-
-The host fetches and decodes the media, runs the sound models and caches the results. Your agent receives the frames and text. See [Configuration](configuration.md) for cache settings and network options.
+Local files are off by default. `RUSTLE_MEDIA_ROOTS` refers to folders on the server. See [Configuration](configuration.md) for file access, cache limits, and network settings.

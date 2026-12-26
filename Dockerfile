@@ -1,5 +1,5 @@
-# Rustle as a hosted MCP server: the binary, serving MCP over HTTP on
-# $PORT. It refuses to start without RUSTLE_TOKEN; see "Hosting" in the README.
+# Run Rustle over HTTP on $PORT. Set RUSTLE_TOKEN before starting the server.
+# See docs/hosting.md for connection instructions.
 # Dockerfile.vercel is the same image for Vercel: change both together. Images are pinned by
 # digest, so a build gets the bytes it was tested with, and Dependabot proposes updates.
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS build

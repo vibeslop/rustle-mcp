@@ -1,6 +1,6 @@
 # Configuration
 
-Rustle needs no configuration. Every setting is an optional environment variable. On your computer, put it in the `env` block of Rustle's entry in your agent's MCP config, then restart the agent:
+Local Rustle works without configuration. For HTTP, set `RUSTLE_TOKEN`. Put local settings in the `env` block of your client’s MCP configuration and restart the server.
 
 ```json
 {
@@ -13,43 +13,49 @@ Rustle needs no configuration. Every setting is an optional environment variable
 }
 ```
 
-`rustle-mcp setup json` prints this entry with your binary's path. On a hosted server, set the variables on the host instead; `rustle-mcp deploy` sets what Vercel needs (see [Hosting](hosting.md)).
+`rustle-mcp setup json` prints the server entry with your executable’s path. The example adds a larger cache. On a hosted server, set the variables on the host. [`rustle-mcp deploy`](hosting.md) sets the token and backup address on Vercel.
 
-## Hearing
+## Speech and sounds
 
-Rustle reads YouTube captions or a matching `.srt` or `.vtt` file next to a local recording. If captions are missing, Rustle can write speech as it sounds using Latin letters. These readings can miss words or get them wrong.
+Rustle reads YouTube captions or a matching `.srt` or `.vtt` file next to a local recording. For example, put `demo.srt` beside `demo.mp4`. Without captions, the built-in speech model writes approximate pronunciations in Latin letters. Check names and exact wording against the recording.
 
-For sound labels and sound searches, use spans of ten minutes or less. `frames=0` requests speech alone.
+For sound labels, repeats, and sound searches, use spans of up to ten minutes. Set `start_seconds` and `end_seconds` to narrow the span. For longer videos, use `next_start_seconds` from the result to continue. `frames=0` skips sound detection and returns speech alone.
 
-Set `RUSTLE_SPEECH=0` to disable built-in speech transcription. Sound detection still works.
+`RUSTLE_SPEECH=0` disables the built-in speech model. Captions and sound detection still work.
 
-If you set `RUSTLE_WHISPER_MODEL` to a ggml model file and install `whisper-cli`, Rustle uses [whisper.cpp](https://github.com/ggml-org/whisper.cpp) for transcription and offers the `transcribe` argument.
+To use [whisper.cpp](https://github.com/ggml-org/whisper.cpp), put `whisper-cli` on the server’s `PATH` and set `RUSTLE_WHISPER_MODEL` to a ggml model file. Rustle then uses Whisper for transcription and offers `transcribe=true` to transcribe even when captions exist.
 
 ## Local files
 
-**`RUSTLE_MEDIA_ROOTS`** names the folders local videos may come from, separated by `:` (`;` on Windows). By default it's your home folder. The temp folder and the agent's working folder are always allowed, and an empty value turns local files off.
+`RUSTLE_MEDIA_ROOTS` lists folders Rustle can read for video and audio. Separate paths with `:` on macOS and Linux or `;` on Windows.
+
+- By default, local Rustle includes your home folder. A custom list replaces it.
+- When file access is enabled, Rustle also includes its working directory, the system temporary directory, and `/tmp`.
+- An empty value disables local files. HTTP servers disable them by default.
 
 ## Cache and speed
 
-`RUSTLE_CACHE` sets the folder for video records, captions, downloaded stream segments, transcripts and measurements of sounds and speakers. The default is `$XDG_CACHE_HOME/rustle-mcp` if set, otherwise `~/Library/Caches/rustle-mcp` on macOS and `~/.cache/rustle-mcp` elsewhere.
+`RUSTLE_CACHE` sets the folder for media records, captions, downloaded stream segments, transcripts, and measurements of sounds and speakers. The default is `$XDG_CACHE_HOME/rustle-mcp` if set, otherwise `~/Library/Caches/rustle-mcp` on macOS and `~/.cache/rustle-mcp` elsewhere.
 
-**`RUSTLE_CACHE_MB`** is the cache's size, 2048 by default. When it fills, the videos used longest ago go first.
+`RUSTLE_CACHE_MB` limits the cache to 2048 MiB by default. Rustle evicts the least recently used sources first.
 
-**`RUSTLE_WORKERS`** is how many processor cores decoding may use. By default it's the number of CPU cores, and at least 2.
+`RUSTLE_WORKERS` limits how many decoders can run at once. The default is the number of logical CPUs, with a minimum of two.
 
-**`RUSTLE_PREFETCH`** fetches the visitor id YouTube requires when Rustle starts, so the first YouTube call is faster. It's on by default; `0` makes Rustle contact YouTube only when an agent asks it to.
+The standard Docker image sets a 512 MiB cache. The Vercel image sets 256 MiB. Both use two workers.
 
-**`RUSTLE_TRANSCRIPT_CHARS`** is the most transcript one call returns, 45,000 characters by default. Speech past it continues in the next call.
+By default, Rustle fetches a YouTube visitor ID at startup to speed up the first request. Set `RUSTLE_PREFETCH=0` to skip this step.
 
-## Hosted servers
+`RUSTLE_TRANSCRIPT_CHARS` sets the transcript budget per call. The default is 45,000 characters. If the result includes `next_start_seconds`, pass that value as `start_seconds` to continue.
 
-These matter only when Rustle runs on a server; [Hosting](hosting.md) explains when you'd want that.
+## HTTP and backup servers
 
-**`RUSTLE_TOKEN`** is required by `rustle-mcp http`. It's the secret in the server's address, `/mcp/<token>`, and is also accepted as a bearer token.
+See [Hosting](hosting.md) for deployment instructions.
 
-**`PORT`** is the port `rustle-mcp http` listens on, 8080 by default. Hosts usually set it.
+`RUSTLE_TOKEN` is required by `rustle-mcp http`. Clients can put it in the address `/mcp/<token>` or send it as a bearer token.
 
-**`RUSTLE_BACKUP`** is another Rustle server's address. Calls YouTube refuses here go there instead. `rustle-mcp deploy` sets it.
+`PORT` sets the HTTP port. The default is `8080`.
+
+`RUSTLE_BACKUP` sets the address of another Rustle server. If YouTube rejects a request, Rustle can forward the tool call and its arguments to that server. `rustle-mcp deploy` sets this automatically.
 
 ## Network
 
@@ -61,6 +67,6 @@ A hosted server tries the tunnel first for external requests. Set `RUSTLE_WARP=0
 
 ## Debugging
 
-**`RUSTLE_DEBUG=1`** adds each call's time, in milliseconds, to its result.
+`RUSTLE_DEBUG=1` adds each call's time, in milliseconds, to its result.
 
-**`RUSTLE_TRACE=1`** logs every network request to stderr.
+`RUSTLE_TRACE=1` logs fetch times, routes, and URLs to stderr. Remove private URLs and tokens before sharing logs.

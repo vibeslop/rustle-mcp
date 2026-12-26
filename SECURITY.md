@@ -1,6 +1,6 @@
 # Security
 
-Rustle runs on your machine and acts on what an agent passes it: it reads local files under its media roots, fetches URLs, and decodes the video and sound it finds there. Issues that matter most are ways around those limits, such as reading a file outside the media roots, a remote page or playlist reaching local files, or a video that crashes Rustle or makes it use memory or time without end.
+Rustle runs locally or on an HTTP server. It fetches URLs, decodes video and audio, and reads files within its configured [media roots](docs/configuration.md#local-files). Report any way to bypass those limits, access local files through a remote page or playlist, crash Rustle, or exhaust memory or CPU with a media file.
 
 Please report vulnerabilities privately through GitHub's "Report a vulnerability" button on the Security tab, not in a public issue. Include the source or arguments that trigger it and what they let you do.
 

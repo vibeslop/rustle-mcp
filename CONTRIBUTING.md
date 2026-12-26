@@ -10,7 +10,7 @@ For anything beyond a small fix, open an issue first and describe what you want 
 
 ## Making a change
 
-You need Go 1.27.3 or newer (an older `go` downloads it for you), and ffmpeg 7 or newer for the media tests: it makes their files, and Rustle's own decoders are compared with it. Rustle itself never runs it.
+Use Go 1.27.3 or newer. The media tests use FFmpeg to generate files and compare decoder output. Use a build with `libsvtav1` and `libdav1d` for the AV1 tests. The [CI workflow](.github/workflows/ci.yml) lists the builds we use. Rustle itself runs without FFmpeg.
 
 ```sh
 go build -o rustle-mcp .
@@ -29,6 +29,8 @@ One change per pull request. Its title says what changed and why it matters, for
 
 ## Reporting bugs
 
-Open an issue with the tool, its arguments, the source (or a way to make one), what you expected and what you got. Set `RUSTLE_TRACE=1` in the server's environment to log every request to stderr.
+Include the tool, arguments, expected result, and actual result. For audio or video issues, include a timestamp and a public link or steps to generate a sample. Only attach recordings you have permission to share. Keep private recordings, access tokens, and signed URLs out of public reports.
+
+`RUSTLE_TRACE=1` logs network fetches. Redact private URLs and tokens before sharing logs.
 
 Security issues go through GitHub's private reporting instead; see [SECURITY.md](SECURITY.md).

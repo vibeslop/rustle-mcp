@@ -2,74 +2,74 @@
 
 [![CI](https://github.com/vibeslop/rustle-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/vibeslop/rustle-mcp/actions/workflows/ci.yml)
 
-Rustle is an MCP server that lets AI agents watch videos and listen to audio from YouTube, web pages, media URLs and local files. It runs alongside Claude Code, Codex, Cursor and Antigravity.
+Rustle is an MCP server that lets AI agents watch videos and listen to audio from YouTube, web pages, media URLs, and local files.
 
-Rustle puts speech and sounds under labelled frames so your agent can connect what it hears to what happens on screen. Consecutive near-identical frames share one cell. For small text or UI, the agent can inspect a single lossless frame and crop in.
+> In `./demo.mp4`, what changed on screen when the alert sounded? Zoom in on the error message.
 
-Rustle includes its decoders and sound models. You don't need ffmpeg or a separate model download.
+> Listen to `./recording.wav`. How often does the double beep repeat? Is one missing?
+
+Rustle lines up speech and sounds with timestamped frames. Your agent can search for a phrase or a sound, then inspect the frame at that moment. With audio alone, Rustle can mark speaker changes and point out repeated sounds even when it can’t name them.
+
+One binary includes the decoders and sound models. You don’t need FFmpeg, an API key, or a separate model download.
 
 ## Install
 
-On macOS and Linux:
+### macOS and Linux
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/vibeslop/rustle-mcp/main/install.sh | sh
 ```
 
-On Windows, in PowerShell:
+### Windows PowerShell
 
 ```powershell
 irm https://raw.githubusercontent.com/vibeslop/rustle-mcp/main/install.ps1 | iex
 ```
 
-Anywhere else, with Go installed:
+### With Go
 
 ```sh
 go run github.com/vibeslop/rustle-mcp/v2@latest setup
 ```
 
-The install script runs `rustle-mcp setup`. It asks which of Claude Code, Codex, Cursor, and Antigravity to add Rustle to.
+The installer runs `rustle-mcp setup`. Choose Claude Code, Codex, Cursor, or Antigravity. For another MCP client, run `rustle-mcp setup json` to print the configuration.
 
-To run Rustle on a server over HTTP instead of locally, see [Hosting](docs/hosting.md).
+If your agent can’t start a local program, [run Rustle over HTTP](docs/hosting.md).
 
 ## Tools
 
-`watch_video` returns a frame per second for up to two minutes by default. It can also give an overview, read just the speech or find moments that match a word or sound. Audio files work too.
+### `watch_video`
 
-Rustle uses captions when available. Without them, it can write speech roughly as it sounds. A `?` marks an uncertain sound label. If Rustle can't name a sound, it may describe its pitch or point out where it repeats.
+Pass a video or audio file, a URL, or a YouTube ID as `source`. By default, Rustle samples one frame per second for up to two minutes of video. Nearly identical consecutive frames share a label. Audio files return timestamped text without pictures.
 
-`inspect_frame` returns one lossless frame at a timestamp. Adding a crop shows small text, code, or UI at full detail for no extra tokens. Small regions are enlarged up to 4x.
+- For an overview, set `frames` to the number of frames you want across the recording.
+- To search speech and sound labels, set `query` to a word or phrase. Use `bell|alarm` to find either. For sound searches, use spans of up to ten minutes.
+- For speech alone, set `frames=0`. Add `detail=full` to keep the full transcript instead of a digest.
 
-`find_videos` searches YouTube, lists a channel, or lists the videos on a web page or in a local folder.
+Rustle reads captions when available. Without captions, it can write speech roughly as it sounds. A `?` marks an uncertain sound label. Labels such as `[voice B]` distinguish speakers within a recording.
 
-## Example prompts
+### `inspect_frame`
 
-> Watch `./bug-repro.mp4` and tell me what breaks in the UI right before the error appears.
+Pass `source` and `at_seconds` to see one frame. Use `crop` to read small text or inspect part of the screen. Rustle can enlarge a small crop up to 4×. It returns PNG by default and switches to high-quality JPEG for large images.
 
-> In `<youtube-url>`, find where they set up the worker pool and inspect the config file they show on screen.
+### `find_videos`
 
-> Search YouTube for recent talks on Go memory profiling, skim the top results, and summarize the changes they show in slides.
-
-> Watch this cooking video and write down the recipe, with the amounts and oven temperature shown on screen.
-
-> Listen to `./recording.wav`. When does the clicking start, and does it repeat at regular intervals?
+Search YouTube, list a channel’s videos, or find videos embedded in a web page. Pass a local folder as `url` to list video and audio files, newest first.
 
 ## Privacy
 
-Rustle has no telemetry and needs no API key. It decodes media and runs its sound models on the machine running Rustle. Your agent receives the results and may send them to its model provider.
+Rustle decodes media and runs its models on the machine running the server. It has no telemetry. Your agent receives the results and may send them to its model provider.
 
-Rustle contacts the sources your agent requests. By default it also fetches a YouTube visitor ID at startup. Set `RUSTLE_PREFETCH=0` to skip that request. Local Cloudflare WARP is opt-in. Set `RUSTLE_WARP=1` to let Rustle register a device and retry through Cloudflare if YouTube refuses your connection. See [Configuration](docs/configuration.md) for hosted defaults and proxy settings.
+Rustle contacts the sources your agent requests. By default, it also fetches a YouTube visitor ID at startup. Set `RUSTLE_PREFETCH=0` to skip that request.
 
-## Updating
+On your computer, set `RUSTLE_WARP=1` to let Rustle register a Cloudflare WARP device and retry blocked YouTube requests through it. Hosted servers use WARP by default. See [Configuration](docs/configuration.md) for network, cache, and speech settings.
 
-Run `rustle-mcp update` to install the latest release. It checks the download against the release's checksums. Rustle never updates on its own. [CHANGELOG.md](CHANGELOG.md) says what changed.
+## Update
 
-## Documentation
+Run `rustle-mcp update`, then restart the server in your client. Rustle checks the download against the release checksums and updates only when you ask. See the [changelog](CHANGELOG.md) for what changed.
 
-[Hosting](docs/hosting.md) covers running Rustle over HTTP on a server. [Configuration](docs/configuration.md) lists optional environment variables.
+## Contributing and licenses
 
-## Contributing and license
+See [Contributing](CONTRIBUTING.md) to build and test Rustle.
 
-Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-Licensed under the [MIT](LICENSE) license.
+Rustle’s code uses the [MIT license](LICENSE). See [sound model credits and licenses](internal/hearing/weights/README.md) or run `rustle-mcp --licenses` for the bundled notices.

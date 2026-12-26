@@ -2,6 +2,18 @@
 
 What changed in each release. "Tool changes" lists what agents see: tools, their arguments and their descriptions. Releases before v1.2.0 are on the [releases page](https://github.com/vibeslop/rustle-mcp/releases).
 
+## Unreleased
+
+### Tool changes
+
+- `watch_video` and its `frames`, `detail`, and `query` descriptions explain audio files, speech-only calls, and sound searches.
+- `find_videos` now mentions audio files in local folders. `inspect_frame` and its `detail` description state the image size limits.
+- Server instructions explain the ten-minute span for sound labels and the `?` marker. The tools and arguments are unchanged.
+
+### Other changes
+
+- Updated the CLI help, MCP package description, and guides for local and hosted use.
+
 ## v2.1.0
 
 ### Tool changes
