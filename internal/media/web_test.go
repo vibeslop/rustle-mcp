@@ -48,7 +48,9 @@ func TestMediaOnTheWeb(t *testing.T) {
 		if err := os.MkdirAll(in(name), 0o755); err != nil {
 			t.Fatal(err)
 		}
-		ff(t, append(append([]string{"-i", in("all.mp4"), "-c", "copy"}, args...), "-hls_time", "4", "-hls_playlist_type", "vod", in(name+"/list.m3u8"))...)
+		// With backslashes, ffmpeg writes init.mp4 in the working directory.
+		playlist := filepath.ToSlash(in(name + "/list.m3u8"))
+		ff(t, append(append([]string{"-i", in("all.mp4"), "-c", "copy"}, args...), "-hls_time", "4", "-hls_playlist_type", "vod", playlist)...)
 	}
 	copied("ts")
 	copied("pieces", "-hls_segment_type", "fmp4")

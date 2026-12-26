@@ -73,8 +73,8 @@ func TestFramesOfEveryKind(t *testing.T) {
 		{"h264.avi", "-c:v libx264 -bf 3", "", 320, 180, 40},
 		{"h264.flv", "-c:v libx264 -bf 3", "", 320, 180, 40},
 		{"ten bits.mp4", "-c:v libx264 -pix_fmt yuv420p10le", "", 320, 180, 40},
-		{"4:2:2 camera.mov", "-c:v libx264 -pix_fmt yuv422p10le -flags +ildct+ilme", "", 320, 180, 40},
-		{"4:4:4 screen.mkv", "-c:v libx264 -pix_fmt yuv444p -qp 0", "", 320, 180, 40},
+		{"422 camera.mov", "-c:v libx264 -pix_fmt yuv422p10le -flags +ildct+ilme", "", 320, 180, 40},
+		{"444 screen.mkv", "-c:v libx264 -pix_fmt yuv444p -qp 0", "", 320, 180, 40},
 		{"rgb screen.mkv", "-c:v libx264rgb -crf 10", "", 320, 180, 40},
 		{"gray.mp4", "-c:v libx264 -pix_fmt gray", "", 320, 180, 40},
 		{"broadcast.ts", "-c:v libx264 -flags +ildct+ilme", "", 320, 180, 40},
@@ -89,7 +89,7 @@ func TestFramesOfEveryKind(t *testing.T) {
 		{"screen.avi", "-c:v png", "", 320, 180, 36},
 		{"raw.avi", "-c:v rawvideo", "", 320, 180, 40},
 		{"raw rgb.avi", "-c:v rawvideo -pix_fmt bgr24", "", 320, 180, 36},
-		{"raw 4:2:2.mov", "-c:v rawvideo -pix_fmt uyvy422", "", 320, 180, 40},
+		{"raw 422.mov", "-c:v rawvideo -pix_fmt uyvy422", "", 320, 180, 40},
 		{"hd colors.mkv", "-c:v libvpx-vp9 -b:v 1M -vf scale=out_color_matrix=bt709 -colorspace bt709", "", 320, 180, 40},
 	} {
 		t.Run(c.name, func(t *testing.T) {
