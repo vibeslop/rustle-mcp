@@ -157,6 +157,10 @@ const maxPages = 8
 // paged is the first limit videos of a search or browse, following YouTube's continuation
 // tokens past the first page.
 func paged(c *rustle.Call, endpoint string, body map[string]any, limit int) ([]rustle.VideoRow, error) {
+	return rerouted(c, "", func(c *rustle.Call) ([]rustle.VideoRow, error) { return pages(c, endpoint, body, limit) })
+}
+
+func pages(c *rustle.Call, endpoint string, body map[string]any, limit int) ([]rustle.VideoRow, error) {
 	data, _, err := innertube(c.Ctx, endpoint, body, innertubeOptions{client: "WEB"})
 	if err != nil {
 		return nil, err

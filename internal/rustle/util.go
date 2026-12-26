@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"fmt"
 	"math"
+	"runtime/debug"
 	"strconv"
 	"strings"
 	"sync"
@@ -119,6 +120,17 @@ func (n *Notes) Since(from int) []string {
 	return append([]string{}, n.list[from:]...)
 }
 
+// Try runs fn and makes an error of a panic. A bug in work that runs beside a call must cost
+// that work, not the server and every other call: nothing else recovers in its goroutine.
+func Try[T any](fn func() (T, error)) (value T, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("panic: %v\n%s", r, debug.Stack())
+		}
+	}()
+	return fn()
+}
+
 // MapLimit runs fn over items with at most limit in flight, keeping order. Like
 // Promise.all, the first error is returned, once every started item has finished.
 func MapLimit[T, R any](items []T, limit int, fn func(item T, index int) (R, error)) ([]R, error) {
@@ -146,7 +158,7 @@ func MapLimit[T, R any](items []T, limit int, fn func(item T, index int) (R, err
 				i := next
 				next++
 				mu.Unlock()
-				r, err := fn(items[i], i)
+				r, err := Try(func() (R, error) { return fn(items[i], i) })
 				mu.Lock()
 				if err != nil && first == nil {
 					first = err
@@ -158,6 +170,23 @@ func MapLimit[T, R any](items []T, limit int, fn func(item T, index int) (R, err
 	}
 	wg.Wait()
 	return results, first
+}
+
+// Semaphore admits at most its size holders at once, in arrival order.
+type Semaphore struct{ slots chan struct{} }
+
+func NewSemaphore(size int) *Semaphore { return &Semaphore{slots: make(chan struct{}, max(1, size))} }
+
+// Use runs fn holding a slot; a caller cancelled while queued leaves without one.
+func Use[T any](s *Semaphore, ctx context.Context, fn func() (T, error)) (T, error) {
+	select {
+	case s.slots <- struct{}{}:
+	case <-ctx.Done():
+		var zero T
+		return zero, Cancelled()
+	}
+	defer func() { <-s.slots }()
+	return fn()
 }
 
 // Flight runs one function per key at a time: concurrent callers share its result.
@@ -190,7 +219,7 @@ func (f *Flight[T]) Do(ctx context.Context, key string, fn func() (T, error)) (T
 				f.mu.Unlock()
 				close(run.done)
 			}()
-			run.value, run.err = fn()
+			run.value, run.err = Try(fn)
 		}()
 	}
 	f.mu.Unlock()
@@ -221,7 +250,7 @@ func Detach[T any](ctx context.Context, work func(ctx context.Context) (T, error
 	var err error
 	go func() {
 		defer close(done)
-		value, err = work(context.WithoutCancel(ctx))
+		value, err = Try(func() (T, error) { return work(context.WithoutCancel(ctx)) })
 	}()
 	return Wait(ctx, done, func() (T, error) { return value, err })
 }
@@ -302,7 +331,7 @@ func Cut(text string, count int) string {
 	return text
 }
 
-// Number reads a JSON value as a number, as YouTube and ffprobe write numbers as strings:
+// Number reads a JSON value as a number, as YouTube writes numbers as strings:
 // strings are trimmed and parsed, with "" as 0 and 0x as hex; anything unparseable, and a
 // missing value, is NaN.
 func Number(value any) float64 {

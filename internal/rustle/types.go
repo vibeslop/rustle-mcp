@@ -160,6 +160,8 @@ type YtState struct {
 	VisitorData string `json:"visitorData,omitempty"`
 	// Client is the InnerTube client whose response produced the formats, e.g. "VISIONOS".
 	Client string `json:"client,omitempty"`
+	// Route is the network route the player request took, which the format URLs are signed for.
+	Route string `json:"route,omitempty"`
 	// ExpiresAt is when the format URLs stop working, ms since the epoch.
 	ExpiresAt int64 `json:"expiresAt,omitempty"`
 	// Formats are the adaptive formats, auto-dubbed audio left out.

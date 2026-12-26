@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"os"
 	"sync"
@@ -44,47 +43,32 @@ type Response struct {
 	Body []byte
 }
 
-// Two pools of connections: a hedged copy goes out on a connection of its own, since
-// HTTP/2 would otherwise put it on the stalled one.
+// stub answers every request in tests.
 var (
-	mu        sync.RWMutex
-	primary   http.RoundTripper = newTransport()
-	secondary http.RoundTripper = newTransport()
+	mu   sync.RWMutex
+	stub http.RoundTripper
 )
-
-func newTransport() *http.Transport {
-	t := http.DefaultTransport.(*http.Transport).Clone()
-	t.MaxIdleConnsPerHost = 16
-	t.Proxy = proxy
-	t.DialContext = (&net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}).DialContext
-	return t
-}
 
 // SetTransport answers every request with rt, for tests; nil restores the network.
 func SetTransport(rt http.RoundTripper) {
 	mu.Lock()
 	defer mu.Unlock()
-	if rt == nil {
-		primary, secondary = newTransport(), newTransport()
-		return
-	}
-	primary, secondary = rt, rt
+	stub = rt
 }
 
 // Client is an HTTP client on the primary connections, for requests that read headers only.
-func Client() *http.Client {
-	mu.RLock()
-	defer mu.RUnlock()
-	return &http.Client{Transport: primary}
-}
+func Client() *http.Client { return &http.Client{Transport: transport(false)} }
 
 func transport(second bool) http.RoundTripper {
 	mu.RLock()
 	defer mu.RUnlock()
-	if second {
-		return secondary
+	switch {
+	case stub != nil:
+		return stub
+	case second:
+		return routed{1}
 	}
-	return primary
+	return routed{0}
 }
 
 var trace = os.Getenv("RUSTLE_TRACE") == "1"
@@ -107,7 +91,7 @@ func Get(ctx context.Context, url string, o Options) (*Response, error) {
 	if len(shown) > 90 {
 		shown = shown[:90]
 	}
-	fmt.Fprintf(os.Stderr, "rustle trace %dms fetch %s %s\n", time.Since(started).Milliseconds(), method, shown)
+	fmt.Fprintf(os.Stderr, "rustle trace %dms fetch %s via %s %s\n", time.Since(started).Milliseconds(), method, Name(ctx), shown)
 	return r, err
 }
 
@@ -198,17 +182,12 @@ func once(ctx context.Context, url string, o Options, rt http.RoundTripper) (*Re
 		for k, v := range o.Headers {
 			req.Header.Set(k, v)
 		}
-		via := Route()
 		resp, err := client.Do(req)
 		if err != nil {
 			cancel()
 			lastErr = err
 			if ctx.Err() != nil {
 				break
-			}
-			// A proxy that can't be reached is skipped, and the retry takes the next route.
-			if proxyDown(err) {
-				Refuse(via)
 			}
 			continue
 		}

@@ -81,6 +81,8 @@ type request struct {
 	Method string
 	Header http.Header
 	Body   M
+	// Route is the network route the request would have taken.
+	Route string
 }
 
 // client is the InnerTube client a request was sent as.
@@ -106,7 +108,7 @@ type stub struct {
 }
 
 func (s *stub) RoundTrip(req *http.Request) (*http.Response, error) {
-	r := request{URL: req.URL.String(), Method: req.Method, Header: req.Header.Clone()}
+	r := request{URL: req.URL.String(), Method: req.Method, Header: req.Header.Clone(), Route: fetch.Name(req.Context())}
 	if req.Body != nil {
 		data, _ := io.ReadAll(req.Body)
 		req.Body.Close()

@@ -44,6 +44,8 @@ type AudioTraits struct {
 
 type Streams struct {
 	Client string `json:"client"`
+	// Route is the network route the URLs are signed for.
+	Route string `json:"route,omitempty"`
 	// Expires is when the URLs stop working, ms since the epoch.
 	Expires int64    `json:"expires"`
 	Formats []Format `json:"formats"`

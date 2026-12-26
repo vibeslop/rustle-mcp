@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/vibeslop/rustle-mcp/v2/internal/fetch"
 	"github.com/vibeslop/rustle-mcp/v2/internal/media"
 	"github.com/vibeslop/rustle-mcp/v2/internal/proc"
 	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
@@ -397,6 +398,45 @@ func TestYouTubeWindows(t *testing.T) {
 		}
 		if _, err := os.Stat(old[0].Input); err == nil {
 			t.Error("the least recently used segment was kept")
+		}
+	})
+
+	// Links work only from the address that asked for them. When its route is refused midway,
+	// the video is resolved again on the next, and no link is used by a route it isn't for.
+	t.Run("a route refused midway takes new links along", func(t *testing.T) {
+		useRoutes(t, "http://127.0.0.1:9,direct")
+		inner := stub.handler(video, audio, formats)
+		var astray atomic.Int32
+		refused := ""
+		serve(t, func(r request) any {
+			u, _ := url.Parse(r.URL)
+			switch {
+			case strings.HasSuffix(u.Hostname(), "googlevideo.com") && u.Query().Get("for") != r.Route:
+				astray.Add(1)
+				return reply{status: 403}
+			case strings.HasSuffix(u.Hostname(), "googlevideo.com") && r.Route == refused:
+				return reply{status: 403}
+			case u.Path == "/youtubei/v1/player":
+				if r.Route == refused {
+					return M{"playabilityStatus": M{"status": "LOGIN_REQUIRED", "reason": botCheck}}
+				}
+				var signed A
+				for _, f := range formats {
+					signed = append(signed, merge(f.(M), M{"url": f.(M)["url"].(string) + "&for=" + r.Route}))
+				}
+				return M{"playabilityStatus": M{"status": "OK"}, "streamingData": M{"expiresInSeconds": "21540", "adaptiveFormats": signed}}
+			}
+			return inner(r)
+		})
+		r := windowRecord()
+		windows(t, c, r, 1)
+		refused = fetch.Name(c.Ctx)
+		windows(t, c, r, 17, 25)
+		if name := fetch.Name(c.Ctx); name != "direct" {
+			t.Errorf("on %s after the first route was refused", name)
+		}
+		if n := astray.Load(); n > 0 {
+			t.Errorf("%d requests used links signed for another route", n)
 		}
 	})
 }

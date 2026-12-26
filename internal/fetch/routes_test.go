@@ -5,58 +5,139 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"testing"
 	"time"
 )
 
-func useRoutes(t *testing.T, proxies ...string) {
+func useRoutes(t *testing.T, list ...*Route) {
 	t.Helper()
-	if err := SetRoutes(proxies); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { SetRoutes(nil) })
+	SetRoutes(list...)
+	t.Cleanup(func() { SetRoutes() })
 }
 
+func parse(t *testing.T, list string) []*Route {
+	t.Helper()
+	routes, err := ParseRoutes(list)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return routes
+}
+
+// now is where a request with no route of its own would go.
+func now() Via { _, via := Pin(context.Background(), ""); return via }
+
 func TestRoutesMoveDownWhileRefused(t *testing.T) {
-	if err := SetRoutes([]string{"ftp://example.com"}); err == nil {
+	if _, err := ParseRoutes("ftp://example.com"); err == nil {
 		t.Error("ftp:// accepted as a proxy")
 	}
-	useRoutes(t, "http://127.0.0.1:1080", " socks5://127.0.0.1:1081", "direct")
-	if Route() != 0 {
-		t.Fatalf("route %d at first", Route())
+	useRoutes(t, parse(t, "http://127.0.0.1:1080, socks5://127.0.0.1:1081,direct")...)
+	if now().index != 0 {
+		t.Fatalf("route %d at first", now().index)
 	}
-	if !Refuse(0) || Route() != 1 {
-		t.Fatalf("route %d after refusing the first", Route())
+	if !Refuse(now()) || now().index != 1 {
+		t.Fatalf("route %d after refusing the first", now().index)
 	}
-	if !Refuse(1) || Route() != 2 {
-		t.Fatalf("route %d after refusing the second", Route())
+	if !Refuse(now()) || now().index != 2 {
+		t.Fatalf("route %d after refusing the second", now().index)
 	}
-	// Every route refused: back to the preferred one, and nothing left to switch to.
-	if Refuse(2) || Route() != 0 {
-		t.Fatalf("route %d with every route refused", Route())
+	// Every route refused: back to the one refused longest ago, and nothing left to switch to.
+	if Refuse(now()) || now().index != 0 {
+		t.Fatalf("route %d with every route refused", now().index)
 	}
 	// After a rest, the preferred route gets another chance; the others still rest.
 	routes.Lock()
 	routes.list[0].refused = time.Now().Add(-routeRest)
 	routes.Unlock()
-	if Route() != 0 || Refuse(0) {
-		t.Fatalf("route %d after the first rested", Route())
+	if now().index != 0 || Refuse(now()) {
+		t.Fatalf("route %d after the first rested", now().index)
 	}
 }
 
-func TestRoutesPickTheProxy(t *testing.T) {
-	useRoutes(t, "http://127.0.0.1:1080", "direct")
-	away, _ := http.NewRequest("GET", "https://www.youtube.com/", nil)
-	if p, _ := proxy(away); p == nil || p.Host != "127.0.0.1:1080" {
-		t.Errorf("proxy %v for YouTube", p)
+// A refused tunnel is tried from other addresses before it counts as refused, and calls
+// refused at the same address move it once between them.
+func TestARefusedTunnelIsRenewed(t *testing.T) {
+	renewed := 0
+	useRoutes(t, Usual(), Tunnel(dialer.DialContext, func() { renewed++ }, true))
+	if !Refuse(now()) || now().index != 1 {
+		t.Fatalf("route %d after refusing the usual connection", now().index)
 	}
-	here, _ := http.NewRequest("GET", "http://localhost:8080/", nil)
-	if p, _ := proxy(here); p != nil {
-		t.Errorf("proxy %v for this machine", p)
+	first := now()
+	for range 2 {
+		if !Refuse(first) || renewed != 1 {
+			t.Fatalf("renewed %d times for the same address", renewed)
+		}
 	}
-	Refuse(0)
-	if p, _ := proxy(away); p != nil {
-		t.Errorf("proxy %v on the direct route", p)
+	Accept(now())
+	for range maxRenewals {
+		if !Refuse(now()) {
+			t.Fatalf("gave up after %d renewals", renewed)
+		}
+	}
+	if Refuse(now()) {
+		t.Error("kept renewing past the limit")
+	}
+	// With both refused, the tunnel is ready again first.
+	if now().index != 1 {
+		t.Errorf("route %d with both refused", now().index)
+	}
+}
+
+// With one route refused and the one behind it unreachable, requests go where they get an answer.
+func TestAnUnreachableRouteIsTheLastChoice(t *testing.T) {
+	useRoutes(t, Usual(), Tunnel(dialer.DialContext, func() {}, true))
+	Refuse(now())
+	lost(1)
+	if now().index != 0 || Refuse(now()) {
+		t.Errorf("route %d", now().index)
+	}
+}
+
+func TestPinnedWorkKeepsItsRoute(t *testing.T) {
+	useRoutes(t, parse(t, "http://127.0.0.1:1080,direct")...)
+	ctx, via := Pin(context.Background(), "")
+	Refuse(via)
+	if Name(ctx) == "direct" || Name(context.Background()) != "direct" {
+		t.Errorf("pinned to %s, others on %s", Name(ctx), Name(context.Background()))
+	}
+	// The route links were signed for is preferred while YouTube accepts it.
+	routes.Lock()
+	routes.list[0].refused = time.Time{}
+	routes.Unlock()
+	if ctx, _ := Pin(context.Background(), "direct"); Name(ctx) != "direct" {
+		t.Errorf("preferred direct, got %s", Name(ctx))
+	}
+	Refuse(Via{index: 1})
+	if ctx, _ := Pin(context.Background(), "direct"); Name(ctx) == "direct" {
+		t.Error("pinned to a refused route")
+	}
+}
+
+// The tunnel behind the usual connection carries YouTube's requests and nothing else.
+func TestTheTunnelCarriesOnlyYouTube(t *testing.T) {
+	site := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(r.Host)) }))
+	defer site.Close()
+	to := func(tag string, seen *[]string) *Route {
+		r := newRoute(tag, nil, func(ctx context.Context, network, address string) (net.Conn, error) {
+			*seen = append(*seen, address)
+			u, _ := url.Parse(site.URL)
+			return dialer.DialContext(ctx, network, u.Host)
+		})
+		return r
+	}
+	var usual, tunnel []string
+	behind := to("tunnel", &tunnel)
+	behind.renew, behind.youtubeOnly = func() {}, true
+	useRoutes(t, to("usual", &usual), behind)
+	Refuse(Via{})
+	for _, u := range []string{"http://www.youtube.com/a", "http://rr1.googlevideo.com/b", "http://example.invalid/c", "http://notyoutube.com/d"} {
+		if _, err := Get(context.Background(), u, Options{Timeout: 5 * time.Second}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(tunnel) != 2 || len(usual) != 2 {
+		t.Errorf("tunnel carried %v, the usual connection %v", tunnel, usual)
 	}
 }
 
@@ -74,13 +155,13 @@ func TestRoutesSkipAProxyThatIsDown(t *testing.T) {
 		w.Write([]byte("via the second proxy"))
 	}))
 	defer alive.Close()
-	SetTransport(nil)
-	useRoutes(t, "http://"+deadAddr, alive.URL)
-	r, err := Get(context.Background(), "http://example.invalid/clip", Options{Timeout: 5 * time.Second})
+	useRoutes(t, parse(t, "http://"+deadAddr+","+alive.URL)...)
+	ctx, _ := Pin(context.Background(), "")
+	r, err := Get(ctx, "http://example.invalid/clip", Options{Timeout: 5 * time.Second})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(r.Body) != "via the second proxy" || Route() != 1 {
-		t.Errorf("body %q, route %d", r.Body, Route())
+	if string(r.Body) != "via the second proxy" || now().index != 1 {
+		t.Errorf("body %q, route %d", r.Body, now().index)
 	}
 }

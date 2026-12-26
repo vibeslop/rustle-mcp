@@ -1,7 +1,9 @@
 package rustle
 
 import (
+	"context"
 	"math"
+	"strings"
 	"testing"
 )
 
@@ -124,5 +126,22 @@ func TestTextAndNumberHelpers(t *testing.T) {
 		if got != want && !(math.IsNaN(got) && math.IsNaN(want)) {
 			t.Errorf("Number(%#v) = %v, want %v", in, got, want)
 		}
+	}
+}
+
+// A bug in work that runs beside a call must reach the caller as an error, not end the server.
+func TestABugBesideACallIsAnError(t *testing.T) {
+	bug := func() (int, error) { return []int{}[len(t.Name())*0], nil }
+	var flight Flight[int]
+	_, shared := flight.Do(t.Context(), "key", bug)
+	_, detached := Detach(t.Context(), func(context.Context) (int, error) { return bug() })
+	_, mapped := MapLimit([]int{1, 2, 3}, 2, func(int, int) (int, error) { return bug() })
+	for name, err := range map[string]error{"shared": shared, "detached": detached, "mapped": mapped} {
+		if err == nil || !strings.Contains(err.Error(), "index out of range") {
+			t.Errorf("%s work gave %v", name, err)
+		}
+	}
+	if v, err := flight.Do(t.Context(), "key", func() (int, error) { return 7, nil }); v != 7 || err != nil {
+		t.Errorf("after a bug the same work gives %d, %v", v, err)
 	}
 }

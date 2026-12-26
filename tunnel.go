@@ -1,85 +1,73 @@
 package main
 
 import (
-	"context"
-	"fmt"
-	"net/http"
+	"net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"regexp"
-	"strings"
-	"time"
+
+	"github.com/vibeslop/rustle-mcp/v2/internal/fetch"
+	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
+	"github.com/vibeslop/rustle-mcp/v2/internal/tunnel"
 )
 
-// tunnel puts a WireGuard tunnel in front of a hosted server's requests when wireproxy is
-// installed, as it is in the container image: YouTube refuses most hosting providers'
-// addresses, but a VPN's can pass. The profile is WIREGUARD_CONFIG when set (any VPN's,
-// or a saved WARP one), else a free Cloudflare WARP device registered now; RUSTLE_WARP=0
-// goes without WARP. It returns the routes to try in order, and wireproxy to stop at exit.
-func tunnel() (routes []string, wireproxy *exec.Cmd) {
-	binary, err := exec.LookPath("wireproxy")
-	profile := os.Getenv("WIREGUARD_CONFIG")
-	if err != nil || profile == "" && os.Getenv("RUSTLE_WARP") == "0" {
-		return nil, nil
-	}
-	if profile == "" {
-		// A cold start waits for this, so it gets a few seconds, not a retry.
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		profile, err = registerWARP(ctx)
-		cancel()
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "rustle: starting without a tunnel, so YouTube will likely refuse this server: %v\n", err)
-			return nil, nil
-		}
-	}
-	dir, err := os.MkdirTemp("", "rustle-tunnel-")
-	if err == nil {
-		err = os.WriteFile(filepath.Join(dir, "wireguard.conf"), []byte(ipv4Only(profile)), 0o600)
-	}
-	if err == nil {
-		config := "WGConfig = " + filepath.Join(dir, "wireguard.conf") + "\n\n[http]\nBindAddress = 127.0.0.1:1080\n"
-		err = os.WriteFile(filepath.Join(dir, "wireproxy.conf"), []byte(config), 0o600)
-	}
-	cmd := exec.Command(binary, "-s", "-c", filepath.Join(dir, "wireproxy.conf"), "-i", "127.0.0.1:1081")
-	cmd.Stderr = os.Stderr
-	if err == nil {
-		err = cmd.Start()
-	}
+// setRoutes gives Rustle its ways out to the network: RUSTLE_PROXIES as listed, or its own.
+//
+// A local server uses a tunnel only when configured and only after YouTube refuses the
+// usual connection. Hosted, the tunnel comes first and carries everything: YouTube refuses most
+// hosting providers' addresses, but a VPN's can pass. A proxy set on the host (a paid one,
+// say) is used only while YouTube refuses the tunnel, and then none.
+//
+// The tunnel's profile is WIREGUARD_CONFIG when set, any VPN's or a saved WARP one, else a
+// free Cloudflare WARP device, registered when first needed.
+func setRoutes(settings *rustle.Settings, hosted bool) (closeTunnel func(), err error) {
+	closeTunnel = func() {}
+	list, err := fetch.ParseRoutes(os.Getenv("RUSTLE_PROXIES"))
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "rustle: starting without a tunnel: %v\n", err)
-		return nil, nil
+		return closeTunnel, err
 	}
-	// The first request, YouTube's visitor id, goes out as soon as the server starts.
-	for range 20 {
-		if r, err := http.Get("http://127.0.0.1:1081/metrics"); err == nil {
-			r.Body.Close()
-			break
+	if len(list) == 0 {
+		exit, err := exitFor(settings, hosted)
+		if err != nil {
+			return closeTunnel, err
 		}
-		time.Sleep(50 * time.Millisecond)
+		if exit != nil {
+			closeTunnel = exit.Close
+			list = append(list, fetch.Tunnel(exit.DialContext, exit.Close, !hosted))
+		}
+		switch {
+		case !hosted:
+			list = append([]*fetch.Route{fetch.Usual()}, list...)
+		case viaProxy():
+			list = append(list, fetch.Usual(), fetch.Direct())
+		default:
+			list = append(list, fetch.Direct())
+		}
 	}
-	// After the tunnel: a proxy set on the host (a paid one, say, used only while YouTube
-	// refuses the tunnel), then none.
-	routes = []string{"http://127.0.0.1:1080"}
-	if proxy := os.Getenv("HTTPS_PROXY"); proxy != "" {
-		routes = append(routes, proxy)
-	}
-	return append(routes, "direct"), cmd
+	fetch.SetRoutes(list...)
+	return closeTunnel, nil
 }
 
-var profileList = regexp.MustCompile(`(?im)^(\s*(?:Address|AllowedIPs|DNS)\s*=\s*)(.*)$`)
-
-// ipv4Only keeps a WireGuard profile's IPv4 addresses. From Vercel, YouTube refused WARP's
-// IPv6 exits five times in six; over IPv4 alone, it refused none of about 90 calls.
-func ipv4Only(profile string) string {
-	return profileList.ReplaceAllStringFunc(profile, func(line string) string {
-		m := profileList.FindStringSubmatch(line)
-		var kept []string
-		for _, item := range strings.Split(m[2], ",") {
-			if item = strings.TrimSpace(item); item != "" && !strings.Contains(item, ":") {
-				kept = append(kept, item)
-			}
+func exitFor(settings *rustle.Settings, hosted bool) (*tunnel.Exit, error) {
+	if text := os.Getenv("WIREGUARD_CONFIG"); text != "" {
+		profile, err := tunnel.ParseProfile(text)
+		if err != nil {
+			return nil, err
 		}
-		return m[1] + strings.Join(kept, ", ")
-	})
+		return tunnel.New(profile), nil
+	}
+	// A refused request alone must never register a local device.
+	if warp := os.Getenv("RUSTLE_WARP"); warp == "0" || !hosted && warp != "1" {
+		return nil, nil
+	}
+	return tunnel.WARP(filepath.Join(settings.CacheDir, "warp")), nil
+}
+
+// viaProxy is true when the environment names a proxy for YouTube.
+func viaProxy() bool {
+	for _, name := range []string{"HTTPS_PROXY", "https_proxy"} {
+		if u, err := url.Parse(os.Getenv(name)); err == nil && u.String() != "" {
+			return true
+		}
+	}
+	return false
 }

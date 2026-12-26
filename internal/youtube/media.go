@@ -15,16 +15,14 @@ import (
 	"time"
 
 	"github.com/vibeslop/rustle-mcp/v2/internal/fetch"
-	"github.com/vibeslop/rustle-mcp/v2/internal/proc"
 	"github.com/vibeslop/rustle-mcp/v2/internal/rustle"
 )
 
 // Window is a local file holding part of a track.
 type Window struct {
-	// Input is a file ffmpeg can open (an init segment and media segments), inside the cache.
+	// Input is a file that opens on its own (an init segment and media segments), inside the cache.
 	Input string
-	// Offset is the timeline time of the file's first timestamp: timeline = (pts - file
-	// start_time) + offset.
+	// Offset is the timeline time of the file's first frame.
 	Offset float64
 }
 
@@ -42,7 +40,7 @@ const inUse = 2 * time.Minute
 
 // downloads: an overview of many spread-out frames fetches many segments; a few
 // connections at a time is as fast and stays polite.
-var downloads = proc.NewSemaphore(6)
+var downloads = rustle.NewSemaphore(6)
 
 var state = struct {
 	sync.Mutex
@@ -83,7 +81,13 @@ func Media(c *rustle.Call, record *rustle.Record, track string, start, end float
 	return rustle.Detach(c.Ctx, func(ctx context.Context) (*Window, error) {
 		shared := *c
 		shared.Ctx = ctx
-		return rerouted(func() (*Window, error) { return fetchWindow(&shared, record, track, start, end, dir) })
+		// Links in hand are used by the route they are signed for; after a move to another
+		// route, currentStreams asks for new ones.
+		signed := ""
+		if known := knownStreams(&shared, record); known != nil {
+			signed = known.Route
+		}
+		return rerouted(&shared, signed, func(c *rustle.Call) (*Window, error) { return fetchWindow(c, record, track, start, end, dir) })
 	})
 }
 
@@ -140,7 +144,7 @@ func openWindow(c *rustle.Call, record *rustle.Record, format *Format, track str
 			"Request a shorter span or fewer, more spread-out times.")
 	}
 	segment := func(i int) string { return filepath.Join(dir, fmt.Sprintf("%s-%d.%s", tag, i, format.Container)) }
-	fetched, err := segments(format, index, a, b, segment)
+	fetched, err := segments(c.Ctx, format, index, a, b, segment)
 	if err != nil {
 		return nil, err
 	}
@@ -153,8 +157,7 @@ func openWindow(c *rustle.Call, record *rustle.Record, format *Format, track str
 	if a == b {
 		return &Window{Input: segment(a), Offset: offset}, nil
 	}
-	// A span of several segments is one more file: ffmpeg's concat protocol is outside
-	// the protocol whitelist that keeps inputs from reaching other files.
+	// A span of several segments is one more file.
 	path := filepath.Join(dir, fmt.Sprintf("%s-%d-%d.%s", tag, a, b, format.Container))
 	if !fresh(path) {
 		_, err := joinFlight.Do(c.Ctx, path, func() (struct{}, error) {
@@ -178,32 +181,40 @@ func openWindow(c *rustle.Call, record *rustle.Record, format *Format, track str
 
 var watchID = regexp.MustCompile(`[?&]v=([\w-]{11})`)
 
+// knownStreams is streams from memory, disk or the resolved record, whose URLs still work; nil
+// when there are none.
+func knownStreams(c *rustle.Call, record *rustle.Record) *Streams {
+	now := time.Now().UnixMilli()
+	state.Lock()
+	known := state.streams[record.Key]
+	state.Unlock()
+	if known == nil || known.Expires <= now {
+		var stored Streams
+		if c.Cache.ReadJSON(record.Key, streamsFile, &stored) {
+			known = &stored
+		}
+	}
+	if known == nil || known.Expires <= now {
+		known = streamsOf(record)
+	}
+	if known == nil || known.Expires <= now {
+		return nil
+	}
+	state.Lock()
+	state.streams[record.Key] = known
+	state.Unlock()
+	return known
+}
+
 // currentStreams is streams from memory, disk or the resolved record; after a refusal,
 // from a new player request under a fresh visitor id, which also becomes the id later
 // resolutions use.
 func currentStreams(c *rustle.Call, record *rustle.Record, refresh bool) (*Streams, error) {
-	now := time.Now().UnixMilli()
-	if !refresh {
-		state.Lock()
-		known := state.streams[record.Key]
-		state.Unlock()
-		if known == nil || known.Expires <= now {
-			var stored Streams
-			if c.Cache.ReadJSON(record.Key, streamsFile, &stored) {
-				known = &stored
-			}
-		}
-		if known == nil || known.Expires <= now {
-			known = streamsOf(record)
-		}
-		if known != nil && known.Expires > now {
-			state.Lock()
-			state.streams[record.Key] = known
-			state.Unlock()
-			return known, nil
-		}
+	route := fetch.Name(c.Ctx)
+	if known := knownStreams(c, record); !refresh && known != nil && (known.Route == "" || known.Route == route) {
+		return known, nil
 	}
-	return streamsFlight.Do(c.Ctx, "streams:"+record.Key, func() (*Streams, error) {
+	return streamsFlight.Do(c.Ctx, "streams:"+route+":"+record.Key, func() (*Streams, error) {
 		// Shared work: one caller's cancellation must not fail the others.
 		shared := c.Shared()
 		id := ""
@@ -269,7 +280,7 @@ func streamsOf(record *rustle.Record) *Streams {
 		expires = record.ResolvedAt + int64(6*time.Hour/time.Millisecond)
 	}
 	// Ten minutes of margin, so a window is never fetched with a URL about to expire.
-	return &Streams{Client: yt.Client, Expires: expires - int64(10*time.Minute/time.Millisecond), Formats: formats}
+	return &Streams{Client: yt.Client, Route: yt.Route, Expires: expires - int64(10*time.Minute/time.Millisecond), Formats: formats}
 }
 
 // indexOf is the init segment and segment table: bytes [0, end of index], one request,
@@ -287,7 +298,7 @@ func indexOf(c *rustle.Call, record *rustle.Record, format *Format, tag string) 
 		head := c.Cache.Read(record.Key, name)
 		if float64(len(head)) != format.IndexEnd+1 {
 			var err error
-			if head, err = byteRange(format, 0, int64(format.IndexEnd)); err != nil {
+			if head, err = byteRange(c.Ctx, format, 0, int64(format.IndexEnd)); err != nil {
 				return nil, err
 			}
 			_, _ = c.Cache.Write(record.Key, name, head)
@@ -315,7 +326,7 @@ func indexOf(c *rustle.Call, record *rustle.Record, format *Format, tag string) 
 // segments makes sure segments a..b exist as files, each a playable init + segment. Missing
 // ones are fetched in contiguous runs; concurrent calls wait on the run that already covers
 // a segment. It reports whether any were fetched.
-func segments(format *Format, index *DashIndex, a, b int, path func(int) string) (bool, error) {
+func segments(ctx context.Context, format *Format, index *DashIndex, a, b int, path func(int) string) (bool, error) {
 	var waits []*segmentRun
 	var missing []int
 	state.Lock()
@@ -333,7 +344,7 @@ func segments(format *Format, index *DashIndex, a, b int, path func(int) string)
 		}
 		waits = append(waits, work)
 		go func(run []int) {
-			work.err = fetchRun(format, index, run, path)
+			_, work.err = rustle.Try(func() (struct{}, error) { return struct{}{}, fetchRun(ctx, format, index, run, path) })
 			state.Lock()
 			for _, i := range run {
 				delete(state.segments, path(i))
@@ -353,14 +364,14 @@ func segments(format *Format, index *DashIndex, a, b int, path func(int) string)
 	return len(missing) > 0, first
 }
 
-func fetchRun(format *Format, index *DashIndex, run []int, path func(int) string) error {
+func fetchRun(ctx context.Context, format *Format, index *DashIndex, run []int, path func(int) string) error {
 	from := index.Segments[run[0]].From
 	to := index.Segments[run[len(run)-1]].To
 	var chunks [][2]int64
 	for at := from; at <= to; at += chunk {
 		chunks = append(chunks, [2]int64{at, min(to, at+chunk-1)})
 	}
-	parts, err := rustle.MapLimit(chunks, 3, func(r [2]int64, _ int) ([]byte, error) { return byteRange(format, r[0], r[1]) })
+	parts, err := rustle.MapLimit(chunks, 3, func(r [2]int64, _ int) ([]byte, error) { return byteRange(ctx, format, r[0], r[1]) })
 	if err != nil {
 		return err
 	}
@@ -375,12 +386,13 @@ func fetchRun(format *Format, index *DashIndex, run []int, path func(int) string
 	return nil
 }
 
-// byteRange is bytes [from, to] of a format. Callers' cancellation is not passed in: the
-// work is shared.
-func byteRange(format *Format, from, to int64) ([]byte, error) {
+// byteRange is bytes [from, to] of a format, by ctx's route. Its cancellation doesn't count:
+// the work is shared.
+func byteRange(ctx context.Context, format *Format, from, to int64) ([]byte, error) {
 	size := to - from + 1
-	response, err := proc.Use(downloads, context.Background(), func() (*fetch.Response, error) {
-		return fetch.Get(context.Background(), fmt.Sprintf("%s&range=%d-%d", format.URL, from, to), fetch.Options{
+	ctx = context.WithoutCancel(ctx)
+	response, err := rustle.Use(downloads, ctx, func() (*fetch.Response, error) {
+		return fetch.Get(ctx, fmt.Sprintf("%s&range=%d-%d", format.URL, from, to), fetch.Options{
 			// Fails below 100 kB/s, far under what googlevideo serves (about 12 MB/s measured).
 			What: "YouTube", Limit: size, Timeout: 15*time.Second + time.Duration(rustle.Round(float64(size)/100))*time.Millisecond,
 			Allow: []int{401, 403, 404, 410, 416, 429, 500, 502, 503, 504},

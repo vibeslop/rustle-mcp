@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"net/http"
 	"os"
-	"os/exec"
 	"os/signal"
 	"regexp"
 	"runtime/debug"
@@ -17,7 +16,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/vibeslop/rustle-mcp/v2/internal/fetch"
 	"github.com/vibeslop/rustle-mcp/v2/internal/mcp"
 	"github.com/vibeslop/rustle-mcp/v2/internal/media"
 	"github.com/vibeslop/rustle-mcp/v2/internal/proc"
@@ -51,7 +49,7 @@ const help = `rustle-mcp %s: MCP server that lets AI agents read videos.
   rustle-mcp http                serve MCP over HTTP on $PORT (default 8080), for hosting;
                                  requests carry RUSTLE_TOKEN, as /mcp/<token> or a bearer token
   rustle-mcp warp                register a free Cloudflare WARP device and print its
-                                 WireGuard profile, which a hosted server tunnels through
+                                 WireGuard profile, for WIREGUARD_CONFIG on a hosted server
   rustle-mcp setup [client...]   add Rustle to the clients named (claude, codex, cursor,
                                  antigravity), or to those installed: ticked in a list at a
                                  terminal, all of them in a script; json prints the config
@@ -105,14 +103,9 @@ func main() {
 		}
 	}
 	settings, err := rustle.LoadSettings(env)
-	var wireproxy *exec.Cmd
+	closeTunnel := func() {}
 	if err == nil {
-		// Proxies to try in order, moving down the list while YouTube refuses one.
-		proxies := strings.Split(os.Getenv("RUSTLE_PROXIES"), ",")
-		if hosted && os.Getenv("RUSTLE_PROXIES") == "" {
-			proxies, wireproxy = tunnel()
-		}
-		err = fetch.SetRoutes(proxies)
+		closeTunnel, err = setRoutes(settings, hosted)
 	}
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "rustle: %v\n", err)
@@ -157,9 +150,7 @@ func main() {
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "rustle: %v\n", err)
 	}
-	if wireproxy != nil {
-		_ = wireproxy.Process.Kill()
-	}
+	closeTunnel()
 	proc.Cleanup()
 }
 

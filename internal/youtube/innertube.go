@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/vibeslop/rustle-mcp/v2/internal/fetch"
@@ -57,16 +58,16 @@ func changed(what string) *rustle.Error {
 		"Update rustle-mcp. Until then, use a direct media URL or a local file.")
 }
 
-// blocked is the recovery when YouTube refuses every route the server has. A hosted
-// server's WARP tunnel can be refused too, and a proxy is the route left to add.
-const blocked = "Retry in a few minutes. On a hosted server, a residential proxy set as HTTPS_PROXY gives Rustle another route to YouTube. A direct media URL or local file avoids YouTube."
+// blocked is the recovery when YouTube refuses every route Rustle has: the usual connection,
+// and the WARP tunnel it opens behind it.
+const blocked = "Rustle has no other route YouTube accepts right now. YouTube refuses addresses many people share: on the user's computer, a VPN is the usual cause, so ask them to switch its server or turn it off, then retry. On a hosted server, a residential proxy set as HTTPS_PROXY adds a route. A direct media URL or local file avoids YouTube."
 
 // HTTPError maps an HTTP status from YouTube to an error an agent can act on.
 func HTTPError(status int) *rustle.Error {
 	switch status {
 	case 429:
 		return rustle.Fail("YouTube is rate limiting this connection (HTTP 429).", "RATE_LIMITED",
-			"Wait several minutes before retrying. Fewer YouTube requests per minute avoid this.").Retry(300)
+			"Wait several minutes before retrying. Fewer YouTube requests per minute avoid this, and so does leaving a VPN or other shared address.").Retry(300)
 	case 401, 403:
 		return rustle.Fail(fmt.Sprintf("YouTube rejected the request (HTTP %d).", status), "YOUTUBE_ACCESS_DENIED",
 			blocked)
@@ -481,16 +482,32 @@ func player(ctx context.Context, id, client, visitor string) (any, error) {
 // from, so another route or region may get an answer.
 func Refused(err error) bool { return rustle.HasCode(err, "YOUTUBE_ACCESS_DENIED", "RATE_LIMITED") }
 
-// rerouted runs work, and runs it again through the next route (RUSTLE_PROXIES) each time
-// YouTube refuses the current one. Work starts over on the new route: media links are
-// signed for the address that asked for them.
-func rerouted[T any](work func() (T, error)) (T, error) {
+// rerouted runs work, and runs it again each time YouTube refuses its route: through the
+// next one, or through the tunnel from another address. All of one run's requests keep to
+// one route, the preferred one if it is named and not refused, since media links are signed
+// for the address that asked for them. Work already on a route leaves moving to its caller.
+func rerouted[T any](c *rustle.Call, preferred string, work func(c *rustle.Call) (T, error)) (T, error) {
+	if fetch.Pinned(c.Ctx) {
+		return work(c)
+	}
+	var refused error
 	for {
-		via := fetch.Route()
-		v, err := work()
-		if err == nil || !Refused(err) || !fetch.Refuse(via) {
+		run := *c
+		ctx, via := fetch.Pin(c.Ctx, preferred)
+		run.Ctx = ctx
+		v, err := work(&run)
+		if err == nil {
+			fetch.Accept(via)
+			return v, nil
+		}
+		if refused != nil && rustle.HasCode(err, "NETWORK_UNAVAILABLE", "NETWORK_TIMEOUT") {
+			// The next route couldn't be reached; YouTube's refusal is what the user can act on.
+			return v, refused
+		}
+		if !Refused(err) || c.Ctx.Err() != nil || !fetch.Refuse(via) {
 			return v, err
 		}
+		refused = err
 	}
 }
 
@@ -498,7 +515,13 @@ func rerouted[T any](work func() (T, error)) (T, error) {
 // without media: one visitor-data fetch (cached for hours) and one player request. The
 // record's YouTube field holds whatever the media and storyboard code needs later.
 func Resolve(c *rustle.Call, id, key string) (*rustle.Record, error) {
-	return rerouted(func() (*rustle.Record, error) { return resolve(c, id, key) })
+	return rerouted(c, "", func(c *rustle.Call) (*rustle.Record, error) {
+		record, err := resolve(c, id, key)
+		if err == nil && record.YouTube != nil {
+			record.YouTube.Route = fetch.Name(c.Ctx)
+		}
+		return record, err
+	})
 }
 
 func resolve(c *rustle.Call, id, key string) (*rustle.Record, error) {
@@ -514,7 +537,7 @@ func resolve(c *rustle.Call, id, key string) (*rustle.Record, error) {
 			if err != nil {
 				return nil, err
 			}
-			if isBotCheck(response) && !refreshed {
+			if isBotCheck(response) && !refreshed && !fetch.Doubted(c.Ctx) {
 				// A visitor id YouTube has started to distrust is replaced once.
 				refreshed = true
 				if visitor, err = VisitorData(c, true); err != nil {
@@ -530,6 +553,11 @@ func resolve(c *rustle.Call, id, key string) (*rustle.Record, error) {
 			return record, nil
 		}
 		// Refusals another client may not share; rate limits and real restrictions are final.
+		// One about the address is the same for every client: in December 2026 six of them, with
+		// and without a visitor id, got one answer.
+		if rustle.HasCode(err, "YOUTUBE_ACCESS_DENIED") && fetch.Doubted(c.Ctx) {
+			return nil, err
+		}
 		if !rustle.HasCode(err, "YOUTUBE_ACCESS_DENIED", "YOUTUBE_CHANGED") {
 			return nil, err
 		}
@@ -561,15 +589,7 @@ func CaptionText(c *rustle.Call, record *rustle.Record, track rustle.Caption) (s
 	if cached := c.Cache.Read(record.Key, name); len(cached) > 0 {
 		return string(cached), nil
 	}
-	response, err := rerouted(func() (*fetch.Response, error) {
-		response, err := fetch.Get(c.Ctx, TimedtextURL(track.URL), fetch.Options{
-			Limit: 8 << 20, Timeout: 20 * time.Second, What: "YouTube", Allow: errorStatuses, Hedge: 300 * time.Millisecond,
-		})
-		if err == nil && response.Status >= 400 {
-			err = HTTPError(response.Status)
-		}
-		return response, err
-	})
+	response, err := captionFile(c.Ctx, TimedtextURL(track.URL))
 	if err != nil {
 		return "", err
 	}
@@ -580,4 +600,38 @@ func CaptionText(c *rustle.Call, record *rustle.Record, track rustle.Caption) (s
 	}
 	_, _ = c.Cache.Write(record.Key, name, response.Body)
 	return text, nil
+}
+
+// captionRoute is the route that last served captions.
+var captionRoute atomic.Int32
+
+// captionFile fetches a caption track by whichever route YouTube serves it on. Its links work
+// from any address, and YouTube judges them apart from playback: in December 2026 it refused
+// a VPN's exit the player but served it captions, and WARP's the other way round (HTTP 429,
+// however slowly asked). So a refusal here moves to the next route for this file alone.
+func captionFile(ctx context.Context, url string) (*fetch.Response, error) {
+	routes := fetch.Each(ctx)
+	first := int(captionRoute.Load())
+	var refused error
+	for n := range routes {
+		i := (first + n) % len(routes)
+		response, err := fetch.Get(routes[i], url, fetch.Options{
+			Limit: 8 << 20, Timeout: 20 * time.Second, What: "YouTube", Allow: errorStatuses, Hedge: 300 * time.Millisecond,
+		})
+		if err == nil && response.Status >= 400 {
+			err = HTTPError(response.Status)
+		}
+		if err == nil {
+			captionRoute.Store(int32(i))
+			return response, nil
+		}
+		// The refusal says more than a route that couldn't be reached after it.
+		if refused == nil || Refused(err) {
+			refused = err
+		}
+		if !Refused(err) && !rustle.HasCode(err, "NETWORK_UNAVAILABLE", "NETWORK_TIMEOUT") {
+			return nil, err
+		}
+	}
+	return nil, refused
 }

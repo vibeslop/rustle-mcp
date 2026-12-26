@@ -414,19 +414,28 @@ func TestCaptionText(t *testing.T) {
 	})
 }
 
-// When YouTube refuses the route in use, the request goes out again through the next
-// one in RUSTLE_PROXIES, which later requests keep using.
-func TestResolveMovesToTheNextRoute(t *testing.T) {
-	c := newCall(t)
-	if err := fetch.SetRoutes([]string{"http://127.0.0.1:9", "direct"}); err != nil {
+// useRoutes makes YouTube's requests take these routes (as RUSTLE_PROXIES lists them) for a test.
+func useRoutes(t *testing.T, list string) {
+	t.Helper()
+	routes, err := fetch.ParseRoutes(list)
+	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { fetch.SetRoutes(nil) })
+	fetch.SetRoutes(routes...)
+	captionRoute.Store(0)
+	t.Cleanup(func() { fetch.SetRoutes(); captionRoute.Store(0) })
+}
+
+// When YouTube refuses the route in use, the request goes out again through the next
+// one, which later requests keep using.
+func TestResolveMovesToTheNextRoute(t *testing.T) {
+	c := newCall(t)
+	useRoutes(t, "http://127.0.0.1:9,direct")
 	serve(t, func(r request) any {
 		if isSwData(r) {
 			return swData()
 		}
-		if fetch.Route() == 0 {
+		if r.Route != "direct" {
 			return playerResponse(playerOptions{status: "LOGIN_REQUIRED", reason: botCheck})
 		}
 		return playerResponse(playerOptions{})
@@ -435,7 +444,51 @@ func TestResolveMovesToTheNextRoute(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if record.YouTube == nil || fetch.Route() != 1 {
-		t.Errorf("route %d after the first was refused", fetch.Route())
+	if record.YouTube == nil || record.YouTube.Route != "direct" || fetch.Name(c.Ctx) != "direct" {
+		t.Errorf("on %s after the first route was refused", fetch.Name(c.Ctx))
+	}
+}
+
+// Captions are refused apart from playback: they come by another route, and playback's stays.
+func TestCaptionsTakeAnotherRoute(t *testing.T) {
+	c := newCall(t)
+	useRoutes(t, "http://127.0.0.1:9,direct")
+	before := fetch.Name(c.Ctx)
+	s := serve(t, func(r request) any {
+		if r.Route != "direct" {
+			return status(429)
+		}
+		return `<transcript><text start="0" dur="1">hi</text></transcript>`
+	})
+	record := &rustle.Record{Key: "captions", Kind: "youtube", Source: "s", Title: "t"}
+	for _, language := range []string{"en", "de"} {
+		text, err := CaptionText(c, record, rustle.Caption{Language: language, URL: "https://www.youtube.com/api/timedtext?v=x&lang=" + language})
+		if err != nil || !strings.Contains(text, "hi") {
+			t.Fatalf("text %q, %v", text, err)
+		}
+	}
+	// The second track starts with the route that served the first.
+	if n := len(s.Calls()); n != 3 {
+		t.Errorf("%d requests, want 3", n)
+	}
+	if fetch.Name(c.Ctx) != before {
+		t.Error("a caption refusal moved playback to another route")
+	}
+}
+
+// A route behind the refused one that can't be reached doesn't hide the refusal.
+func TestAnUnreachableRouteLeavesTheRefusal(t *testing.T) {
+	c := newCall(t)
+	useRoutes(t, "http://127.0.0.1:9,direct")
+	runs := 0
+	_, err := rerouted(c, "", func(*rustle.Call) (int, error) {
+		if runs++; runs == 1 {
+			return 0, HTTPError(403)
+		}
+		return 0, rustle.NetworkError()
+	})
+	expectCode(t, err, "YOUTUBE_ACCESS_DENIED")
+	if runs != 2 {
+		t.Errorf("ran %d times, want 2", runs)
 	}
 }
