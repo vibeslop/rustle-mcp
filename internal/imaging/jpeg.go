@@ -4,8 +4,7 @@ import "math/bits"
 
 /*
 Baseline JPEG encoder for RGB24 with 4:2:0 chroma. Encoding a contact sheet in-process
-takes a fraction of the time starting ffmpeg would (ffmpeg's dozens of shared libraries
-cost 35-40 ms to load), and leaves the decoder slots to decoding. Huffman and
+takes a few milliseconds. Huffman and
 quantization tables are the standard ones of ITU-T T.81 Annex K; the DCT is the AAN
 float DCT.
 
@@ -179,10 +178,12 @@ func appendSegment(out []byte, marker byte, body ...[]byte) []byte {
 	return out
 }
 
-func appendHeader(out []byte, width, height int, t *quantization) []byte {
+// appendHeader writes everything before the pixels; luma is how many luma samples there are
+// to one of chroma, across and down.
+func appendHeader(out []byte, width, height int, t *quantization, luma byte) []byte {
 	out = append(out, 0xff, 0xd8)
 	out = appendSegment(out, 0xdb, []byte{0}, t.y[:], []byte{1}, t.c[:])
-	out = appendSegment(out, 0xc0, []byte{8, byte(height >> 8), byte(height), byte(width >> 8), byte(width), 3, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1})
+	out = appendSegment(out, 0xc0, []byte{8, byte(height >> 8), byte(height), byte(width >> 8), byte(width), 3, 1, luma, 0, 2, 0x11, 1, 3, 0x11, 1})
 	out = appendSegment(out, 0xc4,
 		[]byte{0x00}, dcYCounts, dcValues, []byte{0x10}, acYCounts, acYValues,
 		[]byte{0x01}, dcCCounts, dcValues, []byte{0x11}, acCCounts, acCValues)
@@ -203,16 +204,44 @@ type encoder struct {
 	out  []byte
 }
 
+// EncodeSharpJPEG is EncodeJPEG with colour at full resolution, so that small coloured text
+// and thin lines stay sharp. It is about a third larger.
+func EncodeSharpJPEG(rgb []byte, width, height, quality int) []byte {
+	t := tables(quality)
+	e := &encoder{out: make([]byte, 0, max(4096, width*height))}
+	e.out = appendHeader(e.out, width, height, t, 0x11)
+	var y [64]float64
+	for my := 0; my < height; my += 8 {
+		for mx := 0; mx < width; mx += 8 {
+			for k := range 64 {
+				p := rgb[3*(min(my+k/8, height-1)*width+min(mx+k%8, width-1)):][:3]
+				r, g, b := float64(p[0]), float64(p[1]), float64(p[2])
+				y[k] = float64(0.299*r) + float64(0.587*g) + float64(0.114*b) - 128
+				e.blue[k] = float64(-0.168736*r) - float64(0.331264*g) + float64(0.5*b)
+				e.red[k] = float64(0.5*r) - float64(0.418688*g) - float64(0.081312*b)
+			}
+			e.block(&y, &t.fy, 0, dcY, acY)
+			e.block(&e.blue, &t.fc, 1, dcC, acC)
+			e.block(&e.red, &t.fc, 2, dcC, acC)
+		}
+	}
+	return e.end()
+}
+
 // EncodeJPEG is a baseline JPEG of packed RGB pixels; quality is 1 to 100, sheets use 90.
 func EncodeJPEG(rgb []byte, width, height, quality int) []byte {
 	t := tables(quality)
 	// Half a byte a pixel covers a typical sheet; append grows it for busier pictures.
 	e := &encoder{out: make([]byte, 0, max(4096, width*height/2))}
-	e.out = appendHeader(e.out, width, height, t)
+	e.out = appendHeader(e.out, width, height, t, 0x22)
 	for my := 0; my < height; my += 16 {
 		e.row(rgb, width, height, my, t)
 	}
-	// Pad the last byte with ones, then end the image.
+	return e.end()
+}
+
+// end pads the last byte with ones, then ends the image.
+func (e *encoder) end() []byte {
 	if e.bits > 0 {
 		pad := 8 - e.bits
 		e.byte(byte(e.acc<<pad | (1<<pad - 1)))
