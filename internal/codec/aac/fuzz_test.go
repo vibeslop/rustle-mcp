@@ -1,0 +1,19 @@
+package aac
+
+import "testing"
+
+// Damaged streams end in an error or silence, never a panic.
+func FuzzPackets(f *testing.F) {
+	f.Add([]byte{0x56, 0xe0, 0x0c, 0x20, 0x00, 0x11, 0x90, 0x02, 0x08, 0x00, 0x21, 0x00, 0x49, 0x90, 0x02})
+	f.Add([]byte{0xff, 0xf1, 0x50, 0x80, 0x01, 0x7f, 0xfc, 0x21, 0x10, 0x04, 0x60, 0x8c})
+	f.Fuzz(func(t *testing.T, data []byte) {
+		config, packets := Packets(data)
+		d, err := New(config)
+		if err != nil {
+			return
+		}
+		for _, p := range packets {
+			d.Decode(p)
+		}
+	})
+}
