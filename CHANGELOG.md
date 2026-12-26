@@ -2,7 +2,7 @@
 
 What changed in each release. "Tool changes" lists what agents see: tools, their arguments and their descriptions. Releases before v1.2.0 are on the [releases page](https://github.com/vibeslop/rustle-mcp/releases).
 
-## Unreleased
+## v2.1.0
 
 ### Tool changes
 
