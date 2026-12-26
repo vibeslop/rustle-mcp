@@ -39,8 +39,8 @@ kind sort thing things lot know mean think see look want say said way one also e
 	return words
 }()
 
-// TidySpeech drops fillers that never carry meaning ("um", "uh") and says a word
-// stuttered twice once.
+// TidySpeech drops fillers that never carry meaning ("um", "uh") from English, and says a
+// word stuttered twice once.
 func TidySpeech(text string) string {
 	text = collapseSpaceRuns(dropStutters(dropFillers(text)))
 	text = strings.TrimLeftFunc(text, func(r rune) bool { return r == ',' || rustle.IsSpace(r) })
@@ -252,22 +252,24 @@ func collapseSpaceRuns(text string) string {
 	return b.String()
 }
 
-// isCJK is a character of the scripts written without spaces, as /[⺀-鿿豈-﫿぀-ヿ]/u.
-func isCJK(r rune) bool {
-	return r >= 0x2e80 && r <= 0x9fff || r >= 0xf900 && r <= 0xfaff || r >= 0x3040 && r <= 0x30ff
+// isTermRune takes marks too: they are the vowels of Hindi, Tamil and their neighbours.
+func isTermRune(r rune) bool { return isWordRune(r) && r != '_' || r == '\'' || r == '’' || r == '-' }
+
+// shortTerm is whether a word is too short to say what a sentence is about. In Korean two
+// syllables are a whole word.
+func shortTerm(w string) bool {
+	n := rustle.UTF16Len(w)
+	r, _ := utf8.DecodeRuneInString(w)
+	return n < 2 || n == 2 && !unicode.Is(unicode.Hangul, r)
 }
-
-func isLetterOrNumber(r rune) bool { return unicode.IsLetter(r) || unicode.IsNumber(r) }
-
-func isTermRune(r rune) bool { return isLetterOrNumber(r) || r == '\'' || r == '’' || r == '-' }
 
 // terms are a sentence's content words, or character pairs for scripts written without spaces.
 func terms(text string) []string {
 	lower := strings.ToLower(text)
-	if strings.IndexFunc(lower, isCJK) >= 0 {
+	if strings.IndexFunc(lower, Spaceless) >= 0 {
 		var chars []rune
 		for _, r := range lower {
-			if isLetterOrNumber(r) {
+			if isWordRune(r) {
 				chars = append(chars, r)
 			}
 		}
@@ -280,12 +282,12 @@ func terms(text string) []string {
 	var words []string
 	for i := 0; i < len(lower); {
 		r, size := utf8.DecodeRuneInString(lower[i:])
-		if !isLetterOrNumber(r) {
+		if !isWordRune(r) || r == '_' {
 			i += size
 			continue
 		}
 		end := skipRunes(lower, i+size, isTermRune)
-		if w := lower[i:end]; rustle.UTF16Len(w) > 2 && !stopWords[w] {
+		if w := lower[i:end]; !shortTerm(w) && !stopWords[w] {
 			words = append(words, w)
 		}
 		i = end
@@ -609,8 +611,13 @@ func (h *maxHeap) swap(a, b int) {
 // (followed by the next sentence's time), at the start of a line after a gap, and at the end.
 func Digest(units []Cue, chapters []rustle.Chapter, span float64, breaks ...float64) []Cue {
 	var tidy []Cue
+	english := inEnglish(units)
 	for _, u := range units {
-		if text := TidySpeech(u.Text); text != "" {
+		text := TidySpeech(u.Text)
+		if !english && text != "" {
+			text = rustle.TrimSpace(u.Text)
+		}
+		if text != "" {
 			tidy = append(tidy, Cue{Start: u.Start, Text: text})
 		}
 	}

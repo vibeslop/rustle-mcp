@@ -283,7 +283,7 @@ func TestSidecars(t *testing.T) {
 		}
 		return []any{path, tag, notes}
 	}
-	equal(t, find(""), []any{"talk.en.vtt", "en", []string(nil)})
+	equal(t, find(""), []any{"talk.en.vtt", "en", []string{`Read talk.en.vtt. There is one in de too: pass language="de" to read it.`}})
 	equal(t, find("de-DE"), []any{"talk.de.srt", "de", []string(nil)})
 	equal(t, find("fr"), []any{"talk.en.vtt", "en", []string{"No fr sidecar, returned talk.en.vtt. Tagged sidecars: en, de."}})
 	// Untagged before English, SRT before WebVTT.

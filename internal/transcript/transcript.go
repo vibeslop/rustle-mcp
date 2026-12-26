@@ -63,7 +63,7 @@ var (
 )
 
 // closers may follow a sentence's last mark: quotes and closing brackets.
-const closers = `'"”’)]」』`
+const closers = `'"”’“»›)]」』）】`
 
 var named = map[string]string{
 	"amp": "&", "lt": "<", "gt": ">", "quot": `"`, "apos": "'", "nbsp": "\u00a0", "lrm": "\u200e", "rlm": "\u200f", "shy": "\u00ad",
@@ -657,7 +657,7 @@ func DropRepeats(cues []Cue) []Cue {
 		}
 		if overlap > 0 {
 			// The repeated words' punctuation was already emitted with them.
-			text = strings.TrimLeft(text[ends[overlap-1]:], " ,.;:!?…")
+			text = strings.TrimLeft(text[ends[overlap-1]:], " ,.;:!?…、。，،؛؟।۔")
 		}
 		if first > 0 || overlap > 0 {
 			changed++
@@ -712,25 +712,26 @@ func nextWord(text string, from int) (int, int) {
 // spaces; Hangul is not. Every character beyond the Basic Multilingual Plane passes too,
 // emoji included, as the test was first made on UTF-16 code units.
 func cjk(r rune) bool {
-	return r >= 0x2e80 && !(r >= 0x3130 && r <= 0x318f) && !(r >= 0xac00 && r <= 0xd7af)
+	return r >= 0x2e80 && !(r >= 0x3130 && r <= 0x318f) && !(r >= 0xa960 && r <= 0xd7ff)
 }
 
 // joinParts joins cues, with the markers that cue boundaries double collapsed: lyric lines
 // "♪ a ♪" "♪ b ♪" read "♪ a ♪ b ♪", and "[Music] [Music]" reads once. Parentheses are left
-// alone, since lyrics put sung words in them.
+// alone, since lyrics put sung words in them. Scripts written without spaces are joined
+// without one, except where a part brings its own.
 func joinParts(parts []string) string {
 	var b strings.Builder
 	for _, part := range parts {
 		if b.Len() > 0 {
 			last, _ := utf8.DecodeLastRuneInString(b.String())
 			first, _ := utf8.DecodeRuneInString(part)
-			if !(cjk(last) && part != "" && cjk(first)) {
+			if part != "" && !rustle.IsSpace(first) && !((cjk(last) || Spaceless(last)) && (cjk(first) || Spaceless(first))) {
 				b.WriteByte(' ')
 			}
 		}
 		b.WriteString(part)
 	}
-	return collapseBrackets(collapseNotes(b.String()))
+	return collapseBrackets(collapseNotes(rustle.TrimSpace(b.String())))
 }
 
 const note = "♪"
@@ -817,13 +818,20 @@ func utf16Len(r rune) int {
 	return 1
 }
 
-func isStop(r rune) bool     { return r == '.' || r == '!' || r == '?' || r == '…' }
-func isFullStop(r rune) bool { return r == '。' || r == '！' || r == '？' }
-func isCloser(r rune) bool   { return strings.ContainsRune(closers, r) }
+func isStop(r rune) bool { return r == '.' || r == '!' || r == '?' || r == '…' }
+
+// isFullStop is a mark that ends a sentence whether or not a space follows: the full-width
+// ones, and those of Hindi and its neighbours, Urdu, Arabic, Amharic, Armenian, Burmese,
+// Khmer and Tibetan.
+func isFullStop(r rune) bool {
+	return strings.ContainsRune("。！？｡।॥۔؟።፧։။។៕།", r)
+}
+
+func isCloser(r rune) bool { return strings.ContainsRune(closers, r) }
 
 // sentenceBreaks calls fn with the end of each sentence break, as
-// /[.!?…]+[closers]*\s+|[。！？]+[closers]*/g finds them: marks, closing quotes and
-// brackets, and the white space after them, which full-width marks do without.
+// /[.!?…]+[closers]*\s+|[。！？…]+[closers]*/g finds them: marks, closing quotes and
+// brackets, and the white space after them, which most scripts' own marks do without.
 func sentenceBreaks(text string, fn func(end int)) {
 	for i := 0; i < len(text); {
 		r, size := utf8.DecodeRuneInString(text[i:])
@@ -840,7 +848,7 @@ func sentenceBreaks(text string, fn func(end int)) {
 			}
 			continue
 		case isFullStop(r):
-			k := skipRunes(text, skipRunes(text, i, isFullStop), isCloser)
+			k := skipRunes(text, skipRunes(text, i, func(r rune) bool { return isFullStop(r) || isStop(r) }), isCloser)
 			fn(k)
 			i = k
 			continue
@@ -897,6 +905,10 @@ func Paragraphs(cues []Cue, shortest, longest float64, breaks ...float64) []Para
 		piece := func(end int) {
 			units := cutUnits + rustle.UTF16Len(cue.Text[cut:end])
 			if text := rustle.TrimSpace(cue.Text[cut:end]); text != "" {
+				// In Thai a space is punctuation, which only recognized speech keeps at a cue's start.
+				if first, _ := utf8.DecodeRuneInString(text); cut == 0 && cue.Text[0] == ' ' && Spaceless(first) {
+					text = " " + text
+				}
 				add(rustle.MS(cue.Start+span*float64(cutUnits)/size), rustle.MS(cue.Start+span*float64(units)/size), text)
 			}
 			cut, cutUnits = end, units
@@ -923,13 +935,6 @@ func crosses(breaks []float64, from, to float64) bool {
 		}
 	}
 	return false
-}
-
-// Primary is the primary language subtag: "en-US" and "en" name the same spoken language.
-func Primary(code string) string {
-	code, _, _ = strings.Cut(code, "-")
-	code, _, _ = strings.Cut(code, "_")
-	return strings.ToLower(code)
 }
 
 // WantedLanguage is the caller's language, or "" for the spoken one; YouTube's "a.en" means "en".
@@ -990,13 +995,17 @@ func SelectTrack(all []rustle.Caption, language, original string) (rustle.Captio
 		if rustle.UTF16Len(wanted) > 3 {
 			tests = append(tests, func(t rustle.Caption) bool { return strings.HasPrefix(strings.ToLower(t.Name), wanted) })
 		}
-		// Human before ASR, then original before translation, then list order.
+		// Human before ASR, then original before translation, then the characters asked for in
+		// Chinese, then list order.
 		order := func(t rustle.Caption) int {
 			n := 0
 			if t.Kind == "asr" {
-				n += 2
+				n += 4
 			}
 			if !isOriginal(t, original) {
+				n += 2
+			}
+			if Primary(wanted) == "zh" && traditional(t.Language) != traditional(wanted) {
 				n++
 			}
 			return n
@@ -1041,6 +1050,9 @@ func SelectTrack(all []rustle.Caption, language, original string) (rustle.Captio
 		notes = append(notes, fmt.Sprintf("No %s captions, returned %s. Available: %s.", language, chosen.Language, available(tracks)))
 	} else if original != "" && !isOriginal(chosen, original) {
 		notes = append(notes, fmt.Sprintf("No captions in the original language (%s), returned %s.", original, chosen.Language))
+	} else if original == "" && !chosen.Original && Primary(chosen.Language) == "en" && available(tracks) != chosen.Language {
+		// English was a guess: the speech may be in one of the others.
+		notes = append(notes, fmt.Sprintf("The language spoken is unknown. Captions exist in: %s.", available(tracks)))
 	}
 	var human []rustle.Caption
 	for _, t := range tracks {
@@ -1132,6 +1144,8 @@ func FindSidecar(media, language string) (path, tag string, notes []string) {
 			list = "none"
 		}
 		notes = append(notes, fmt.Sprintf("No %s sidecar, returned %s. Tagged sidecars: %s.", language, filepath.Base(f.path), list))
+	} else if last := found[len(found)-1].tag; Primary(f.tag) == "en" && Primary(last) != "en" {
+		notes = append(notes, fmt.Sprintf("Read %s. There is one in %s too: pass language=%q to read it.", filepath.Base(f.path), last, last))
 	}
 	return f.path, f.tag, notes
 }
@@ -1209,19 +1223,19 @@ func NoMatch(query string) string {
 	return "Nothing said mentions " + string(rustle.AppendString(nil, rustle.TrimSpace(query))) + "."
 }
 
-// Matches finds the units that mention any `a|b` alternative (case-insensitive), each with
+// Matches finds the units that mention any `a|b` alternative, compared as Fold writes them, each with
 // the unit before and after it; neighbouring hits share one line, led by its first unit's
 // time. count is the number of units that matched.
 func Matches(units []Paragraph, query string, budget int) (found []Match, count int, notes []string) {
 	var terms []string
-	for _, t := range strings.Split(query, "|") {
-		if t = strings.ToLower(rustle.CollapseSpace(t)); t != "" {
+	for _, t := range strings.Split(Fold(query), "|") {
+		if t = rustle.CollapseSpace(t); t != "" {
 			terms = append(terms, t)
 		}
 	}
 	var hits []int
 	for i, u := range units {
-		text := strings.ToLower(u.Text)
+		text := Fold(u.Text)
 		for _, t := range terms {
 			if strings.Contains(text, t) {
 				hits = append(hits, i)
@@ -1229,6 +1243,11 @@ func Matches(units []Paragraph, query string, budget int) (found []Match, count 
 			}
 		}
 	}
+	return around(units, hits, budget)
+}
+
+// around lays out the units that matched, with their neighbours.
+func around(units []Paragraph, hits []int, budget int) (found []Match, count int, notes []string) {
 	if len(hits) == 0 {
 		return nil, 0, nil
 	}
