@@ -324,7 +324,7 @@ func TestWatchVideo(t *testing.T) {
 		}
 		fields(t, result.Meta, map[string]string{"captions": `"sidecar"`})
 
-		// With a query, the frames are where it is said.
+		// Query frames follow the matches.
 		found, _ := watch(t, "claude-code", tools.WatchArgs{Source: talk, Frames: 12, Query: "blue", Language: "auto"})
 		at := times(t, found.Meta)
 		if len(at) != 1 || at[0] < 30.9 || at[0] > 31 {
@@ -512,7 +512,7 @@ func TestWatchVideo(t *testing.T) {
 		_, frameErr := tools.Default.Frame(fx.call(t, "claude-code"), tools.FrameArgs{Source: fx.beep, At: 1})
 		for _, err := range []error{watchErr, frameErr} {
 			failure, ok := rustle.AsError(err)
-			if !ok || failure.Code != "NO_VIDEO_TRACK" || !strings.Contains(failure.Recovery, "frames=0") {
+			if !ok || failure.Code != "NO_VIDEO_TRACK" || !strings.Contains(failure.Recovery, "sounds") || !strings.Contains(failure.Recovery, "frames=0") {
 				t.Errorf("error %#v", err)
 			}
 		}

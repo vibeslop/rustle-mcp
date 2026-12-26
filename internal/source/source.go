@@ -261,7 +261,7 @@ func LocalPath(input string, s *rustle.Settings) (string, error) {
 	}
 	if info.IsDir() {
 		return "", rustle.Fail(fmt.Sprintf("%s is a folder, not a media file.", DisplayPath(path)), "INVALID_SOURCE",
-			fmt.Sprintf(`Call find_videos(url="%s") to list the videos in it, then pass one of them.`, DisplayPath(path)))
+			fmt.Sprintf(`Call find_videos(url="%s") to list video and audio files, then pass one as source.`, DisplayPath(path)))
 	}
 	return path, nil
 }

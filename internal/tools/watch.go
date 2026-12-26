@@ -75,7 +75,7 @@ type Plan struct {
 	Covered float64
 	// FPS is the sample rate in fps mode, after capping at the video's own rate; 0 otherwise.
 	FPS float64
-	// Exact plans put frames at moments, where a query is said, and keep them there.
+	// Exact plans keep frames at the times of speech or sound matches.
 	Exact bool
 }
 
@@ -510,7 +510,7 @@ func watch(c *rustle.Call, args WatchArgs) (*rustle.Result, error) {
 			}
 		}
 		plan = &Plan{Start: start, End: end, Covered: end}
-		// The frames go where the query is said, so the speech comes first.
+		// Choose frame times after searching both speech and sounds.
 		if showing {
 			var ears *ears
 			if record.Audio() && end-start <= listenSeconds {
@@ -761,7 +761,7 @@ func breaks(sheets *rustle.Result) []float64 {
 	return at
 }
 
-// atMatches puts a plan's frames where each match is said, at most `frames` of them.
+// atMatches places up to `frames` frames at speech and sound matches.
 func atMatches(record *rustle.Record, p *Plan, said *spoken, frames int, notes *rustle.Notes) *Plan {
 	exact := &Plan{Start: p.Start, End: p.End, Covered: p.Covered, Exact: true}
 	if said == nil {

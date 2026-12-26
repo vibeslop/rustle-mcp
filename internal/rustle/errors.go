@@ -74,7 +74,7 @@ func NoVideoTrack(title string) *Error {
 		title = "This source"
 	}
 	return Fail(title+" is audio only, so there are no frames to show.", "NO_VIDEO_TRACK",
-		"Call watch_video with frames=0 for its speech.")
+		"Call watch_video with just source for speech and sounds, or add frames=0 for speech alone.")
 }
 
 func NoAudioTrack(title string) *Error {

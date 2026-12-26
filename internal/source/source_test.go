@@ -321,7 +321,7 @@ func TestIdentify(t *testing.T) {
 	t.Run("folders, missing files and empty sources are refused", func(t *testing.T) {
 		_, err := Identify(dir, s)
 		wantError(t, err, "INVALID_SOURCE", DisplayPath(dir)+" is a folder, not a media file.",
-			`Call find_videos(url="`+DisplayPath(dir)+`") to list the videos in it, then pass one of them.`)
+			`Call find_videos(url="`+DisplayPath(dir)+`") to list video and audio files, then pass one as source.`)
 		_, err = Identify(filepath.Join(dir, "missing.mp4"), s)
 		wantError(t, err, "SOURCE_NOT_FOUND", "Local file not found: "+DisplayPath(filepath.Join(dir, "missing.mp4"))+".", "")
 		for _, raw := range []string{"", " \u00a0\n"} {

@@ -147,7 +147,7 @@ func cell(field, value string) string {
 // move to meta.
 func RenderRows(rows []rustle.VideoRow, meta *rustle.Obj) string {
 	if len(rows) == 0 {
-		return "No videos found."
+		return "No results found."
 	}
 	var shown []int
 	for i, f := range fields {
@@ -225,7 +225,8 @@ func Route(args FindArgs) FindArgs {
 	return args
 }
 
-// find searches YouTube, lists a channel, or lists the videos on a web page or in a local folder.
+const findUsage = "Pass query to search YouTube, channel to list a channel, or url to list a page or folder."
+
 func find(c *rustle.Call, raw FindArgs) (*rustle.Result, error) {
 	args := Route(raw)
 	var meta *rustle.Obj
@@ -289,8 +290,7 @@ func find(c *rustle.Call, raw FindArgs) (*rustle.Result, error) {
 		rows = found
 		meta = rustle.NewObj().Set("scope", "YouTube search")
 	default:
-		return nil, rustle.Fail("Nothing to find.", "INVALID_ARGUMENTS",
-			"Pass query to search YouTube, channel to list a channel, or url to list the videos on a page or folder.")
+		return nil, rustle.Fail("Nothing to find.", "INVALID_ARGUMENTS", findUsage)
 	}
 	text := RenderRows(rows, meta)
 	meta.Set("count", len(rows))
