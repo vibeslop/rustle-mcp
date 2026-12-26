@@ -2,9 +2,11 @@
 
 [![CI](https://github.com/vibeslop/rustle-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/vibeslop/rustle-mcp/actions/workflows/ci.yml)
 
-Rustle is an MCP server that lets AI agents watch videos from YouTube, web pages, media URLs, and local files. It runs locally alongside Claude Code, Codex, Cursor, and Antigravity.
+Rustle is an MCP server that lets AI agents watch videos and listen to audio from YouTube, web pages, media URLs and local files. It runs alongside Claude Code, Codex, Cursor and Antigravity.
 
-A transcript misses everything on screen: code, UI, slides, and bug recordings. Pasting screenshots misses what is said and wastes context tokens. Rustle gives the agent both together. It sends labeled contact sheets of frames followed by what is said during each frame. Consecutive near-identical frames share one cell. Every image is sized for model vision limits. For small text or UI, the agent can inspect a single lossless frame and crop in.
+Rustle puts speech and sounds under labelled frames so your agent can connect what it hears to what happens on screen. Consecutive near-identical frames share one cell. For small text or UI, the agent can inspect a single lossless frame and crop in.
+
+Rustle includes its decoders and sound models. You don't need ffmpeg or a separate model download.
 
 ## Install
 
@@ -26,13 +28,15 @@ Anywhere else, with Go installed:
 go run github.com/vibeslop/rustle-mcp/v2@latest setup
 ```
 
-The install script runs `rustle-mcp setup`. It asks which of Claude Code, Codex, Cursor, and Antigravity to add Rustle to. Frames need `ffmpeg`. Transcripts and search work without it.
+The install script runs `rustle-mcp setup`. It asks which of Claude Code, Codex, Cursor, and Antigravity to add Rustle to.
 
 To run Rustle on a server over HTTP instead of locally, see [Hosting](docs/hosting.md).
 
 ## Tools
 
-`watch_video` watches at a frame per second with every spoken word, two minutes per call. It can also return an overview with a speech digest, or only the moments that match a query.
+`watch_video` returns a frame per second for up to two minutes by default. It can also give an overview, read just the speech or find moments that match a word or sound. Audio files work too.
+
+Rustle uses captions when available. Without them, it can write speech roughly as it sounds. A `?` marks an uncertain sound label. If Rustle can't name a sound, it may describe its pitch or point out where it repeats.
 
 `inspect_frame` returns one lossless frame at a timestamp. Adding a crop shows small text, code, or UI at full detail for no extra tokens. Small regions are enlarged up to 4x.
 
@@ -48,11 +52,13 @@ To run Rustle on a server over HTTP instead of locally, see [Hosting](docs/hosti
 
 > Watch this cooking video and write down the recipe, with the amounts and oven temperature shown on screen.
 
-> Find a beginner yoga routine on YouTube under 20 minutes and list each pose with the time it starts.
+> Listen to `./recording.wav`. When does the clicking start, and does it repeat at regular intervals?
 
 ## Privacy
 
-Rustle requires no API key, has no telemetry, and calls no inference API. Your agent's own model does the watching. Rustle contacts only the sources your agent asks for, plus YouTube's visitor id.
+Rustle has no telemetry and needs no API key. It decodes media and runs its sound models on the machine running Rustle. Your agent receives the results and may send them to its model provider.
+
+Rustle contacts the sources your agent requests. By default it also fetches a YouTube visitor ID at startup. Set `RUSTLE_PREFETCH=0` to skip that request. Local Cloudflare WARP is opt-in. Set `RUSTLE_WARP=1` to let Rustle register a device and retry through Cloudflare if YouTube refuses your connection. See [Configuration](docs/configuration.md) for hosted defaults and proxy settings.
 
 ## Updating
 

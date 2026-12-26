@@ -10,7 +10,7 @@ For anything beyond a small fix, open an issue first and describe what you want 
 
 ## Making a change
 
-You need Go 1.27.3 or newer (an older `go` downloads it for you), and ffmpeg 7 or newer for the frame tests.
+You need Go 1.27.3 or newer (an older `go` downloads it for you), and ffmpeg 7 or newer for the media tests: it makes their files, and Rustle's own decoders are compared with it. Rustle itself never runs it.
 
 ```sh
 go build -o rustle-mcp .
@@ -29,6 +29,6 @@ One change per pull request. Its title says what changed and why it matters, for
 
 ## Reporting bugs
 
-Open an issue with the tool, its arguments, the source (or a way to make one), what you expected and what you got. Set `RUSTLE_TRACE=1` in the server's environment to log every ffmpeg run and request to stderr.
+Open an issue with the tool, its arguments, the source (or a way to make one), what you expected and what you got. Set `RUSTLE_TRACE=1` in the server's environment to log every request to stderr.
 
 Security issues go through GitHub's private reporting instead; see [SECURITY.md](SECURITY.md).

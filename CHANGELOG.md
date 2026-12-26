@@ -2,6 +2,22 @@
 
 What changed in each release. "Tool changes" lists what agents see: tools, their arguments and their descriptions. Releases before v1.2.0 are on the [releases page](https://github.com/vibeslop/rustle-mcp/releases).
 
+## Unreleased
+
+### Tool changes
+
+- `watch_video` now places sounds alongside speech and frames. It can mark changes of speaker, describe unnamed sounds and point out repeats within a recording. Its description now gives the default frame rate and duration.
+- `watch_video.query` searches for sounds as well as speech. Its description explains how to search for either of two terms.
+- The server instructions now cover audio files, sound labels and speech-only calls with `frames=0`.
+- The three tool names and all argument names are unchanged.
+
+### Other changes
+
+- Rustle decodes video and audio itself. You can remove `RUSTLE_FFMPEG`, `RUSTLE_FFPROBE`, `RUSTLE_WARM` and `RUSTLE_TIMEOUT` from existing configurations.
+- When captions are missing, Rustle can write speech phonetically. Set `RUSTLE_SPEECH=0` to disable the built-in speech model. A configured whisper.cpp installation still takes precedence.
+- Set `RUSTLE_WARP=1` to let local Rustle retry blocked YouTube requests through Cloudflare WARP. Hosted servers use WARP by default and no longer need wireproxy.
+- Run `rustle-mcp --licenses` to read the third-party notices. Release archives and MCP bundles also include them in `LICENSE`.
+
 ## v2.0.0
 
 ### Tool changes

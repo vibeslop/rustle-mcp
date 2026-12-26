@@ -7,7 +7,7 @@ Rustle needs no configuration. Every setting is an optional environment variable
   "mcpServers": {
     "rustle": {
       "command": "/path/to/rustle-mcp",
-      "env": { "RUSTLE_WHISPER_MODEL": "/path/to/ggml-base.bin" }
+      "env": { "RUSTLE_CACHE_MB": "4096" }
     }
   }
 }
@@ -15,14 +15,15 @@ Rustle needs no configuration. Every setting is an optional environment variable
 
 `rustle-mcp setup json` prints this entry with your binary's path. On a hosted server, set the variables on the host instead; `rustle-mcp deploy` sets what Vercel needs (see [Hosting](hosting.md)).
 
-## Words for videos without captions
+## Hearing
 
-Rustle reads what a video says from its captions: YouTube's own, or an `.srt` or `.vtt` file with the same name next to a local video. A video without them still shows its frames, but no words, unless Rustle can transcribe the speech on your computer with whisper.cpp, a local speech-to-text program. That takes two things:
+Rustle reads YouTube captions or a matching `.srt` or `.vtt` file next to a local recording. If captions are missing, Rustle can write speech as it sounds using Latin letters. These readings can miss words or get them wrong.
 
-1. whisper.cpp's `whisper-cli` on your `PATH`. On macOS, `brew install whisper-cpp`.
-2. A ggml model file, such as `ggml-base.bin` from [huggingface.co/ggerganov/whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp), named in **`RUSTLE_WHISPER_MODEL`**.
+For sound labels and sound searches, use spans of ten minutes or less. `frames=0` requests speech alone.
 
-With both in place, the agent can ask for a transcript when there are no captions, up to ten minutes of speech per call. Nothing leaves your computer.
+Set `RUSTLE_SPEECH=0` to disable built-in speech transcription. Sound detection still works.
+
+If you set `RUSTLE_WHISPER_MODEL` to a ggml model file and install `whisper-cli`, Rustle uses [whisper.cpp](https://github.com/ggml-org/whisper.cpp) for transcription and offers the `transcribe` argument.
 
 ## Local files
 
@@ -30,21 +31,15 @@ With both in place, the agent can ask for a transcript when there are no caption
 
 ## Cache and speed
 
-**`RUSTLE_CACHE`** is where Rustle keeps what it fetched: captions, video records and the seconds of YouTube streams it downloaded. By default it's `$XDG_CACHE_HOME/rustle-mcp`, else `~/Library/Caches/rustle-mcp` on macOS and `~/.cache/rustle-mcp` elsewhere.
+`RUSTLE_CACHE` sets the folder for video records, captions, downloaded stream segments, transcripts and measurements of sounds and speakers. The default is `$XDG_CACHE_HOME/rustle-mcp` if set, otherwise `~/Library/Caches/rustle-mcp` on macOS and `~/.cache/rustle-mcp` elsewhere.
 
 **`RUSTLE_CACHE_MB`** is the cache's size, 2048 by default. When it fills, the videos used longest ago go first.
 
-**`RUSTLE_WORKERS`** is how many ffmpeg processes run at once. By default it's the number of CPU cores, and at least 2.
-
-**`RUSTLE_TIMEOUT`** is how many seconds one ffmpeg run may take, 120 by default.
-
-**`RUSTLE_WARM`** keeps a few ffmpeg processes started and waiting, which saves 20–40 ms per decode. It's on by default; `0` turns it off. Windows doesn't support it.
+**`RUSTLE_WORKERS`** is how many processor cores decoding may use. By default it's the number of CPU cores, and at least 2.
 
 **`RUSTLE_PREFETCH`** fetches the visitor id YouTube requires when Rustle starts, so the first YouTube call is faster. It's on by default; `0` makes Rustle contact YouTube only when an agent asks it to.
 
 **`RUSTLE_TRANSCRIPT_CHARS`** is the most transcript one call returns, 45,000 characters by default. Speech past it continues in the next call.
-
-**`RUSTLE_FFMPEG`** and **`RUSTLE_FFPROBE`** are the paths to ffmpeg and ffprobe, for when they're neither on your `PATH` nor in the usual install folders.
 
 ## Hosted servers
 
@@ -56,14 +51,16 @@ These matter only when Rustle runs on a server; [Hosting](hosting.md) explains w
 
 **`RUSTLE_BACKUP`** is another Rustle server's address. Calls YouTube refuses here go there instead. `rustle-mcp deploy` sets it.
 
-**`HTTPS_PROXY`** is a proxy for Rustle's requests. On a hosted server, Rustle uses it only while YouTube refuses the WARP tunnel.
+## Network
 
-**`RUSTLE_PROXIES`** lists proxies to try in order, separated by commas; Rustle moves to the next while YouTube refuses one, and `direct` means no proxy. It replaces the hosted server's own list.
+Local Rustle tries your usual connection first. With `RUSTLE_WARP=1`, it can register a Cloudflare WARP device and retry through the tunnel if YouTube refuses that connection. Only YouTube requests use this fallback.
 
-**`WIREGUARD_CONFIG`** is a WireGuard profile, from any VPN, for the container to tunnel through instead of registering a new WARP device. **`RUSTLE_WARP=0`** runs the container without WARP.
+A hosted server tries the tunnel first for external requests. Set `RUSTLE_WARP=0` to disable automatic WARP registration. On either server, `WIREGUARD_CONFIG` supplies your own WireGuard profile and takes precedence over `RUSTLE_WARP`. The tunnel only carries Rustle traffic.
+
+`HTTPS_PROXY` sets a proxy for the usual connection. `RUSTLE_PROXIES` replaces the default routes with a comma-separated list. Use `direct` for a connection without a proxy or tunnel.
 
 ## Debugging
 
 **`RUSTLE_DEBUG=1`** adds each call's time, in milliseconds, to its result.
 
-**`RUSTLE_TRACE=1`** logs every ffmpeg run and network request to stderr.
+**`RUSTLE_TRACE=1`** logs every network request to stderr.

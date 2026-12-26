@@ -16,7 +16,7 @@ The server runs the version of Rustle that deployed it. After you update Rustle,
 
 ## Why it goes through Cloudflare
 
-YouTube refuses most data-center addresses with "Sign in to confirm you're not a bot". So when the server starts, it registers a device with Cloudflare WARP, a free VPN, and sends its YouTube requests through that tunnel. They arrive from an address YouTube trusts far more than the host's.
+YouTube often refuses requests from hosting providers. By default, hosted Rustle sends external requests through a built-in WireGuard tunnel. The first time it needs the tunnel, Rustle registers a Cloudflare WARP device. It can reuse the saved profile on later runs.
 
 How far YouTube trusts WARP depends on the region and changes over time: in October 2026 it accepted WARP's exits in six of the ten regions we tried. So `deploy` sets up two servers: one in your region, and a backup in Washington, or in Frankfurt if yours is Washington. When YouTube refuses one, it hands the call to the other and returns that answer.
 
@@ -30,4 +30,4 @@ Any host that runs containers, such as Railway or Render, can build the reposito
 
 Local files are off unless `RUSTLE_MEDIA_ROOTS` names folders on the server.
 
-A hosted Rustle contacts what a local one does: the videos your agent asks for and YouTube's visitor id. It also contacts Cloudflare, where it registers a free WARP device each time it starts. Like a local one, it has no telemetry and calls no AI service: what it decodes goes only to the agent that asked, whose own model does the watching.
+The host fetches and decodes the media, runs the sound models and caches the results. Your agent receives the frames and text. See [Configuration](configuration.md) for cache settings and network options.

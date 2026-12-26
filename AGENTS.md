@@ -1,6 +1,6 @@
 # AGENTS.md
 
-You are changing Rustle, an MCP server that lets agents read videos: transcripts and frames from YouTube, web pages, media URLs and local files. The connected model does the reading and looking; Rustle fetches, decodes and sizes what the model is handed. It is written in Go, ships as one static binary per platform with no dependencies beyond Go's standard library, and runs on the user's machine next to their agent, over stdio. `rustle-mcp http` serves the same tools over HTTP for agents that can't start a local program; YouTube refuses most data-center addresses, so a hosted server reaches it through a Cloudflare WARP tunnel, with other routes behind it. `rustle-mcp deploy` sets the whole thing up on Vercel in one command, and setting it up must stay that short.
+Rustle is a Go MCP server for video and audio from YouTube, web pages, media URLs and local files. One binary includes the decoders and sound models. Rustle can also run whisper.cpp when the user configures it. Local clients use stdio. Hosted clients use `rustle-mcp http`. Keep deployment to one command, `rustle-mcp deploy`.
 
 The README is for people deciding to use Rustle. This file is for changing it.
 
@@ -8,9 +8,9 @@ The README is for people deciding to use Rustle. This file is for changing it.
 
 1. **Tokens.** Every result is sized for what the model is billed. Images are planned in Claude's 28 px patches (one token each, `ImageTokens` in `internal/rustle/client.go`), transcripts default to a digest, and metadata is one line of compact JSON. Tool descriptions and schemas are sent with every request, so `internal/tools/server_test.go` caps their size; a new argument has to earn its characters.
 2. **What Rustle draws is what the model sees.** Harnesses resize and re-encode images past their limits (Claude Code: over 2000 px or 3.75 MB; Codex: shrinks to a 768 px short side unless asked for the original). Keep images inside them, or the model gets a worse picture than the one you tested.
-3. **Speed.** The server answers its client in a few milliseconds, and most calls take tens to hundreds of milliseconds. The costs are starting ffmpeg, decoding, and network round trips; measure before and after a change that touches them (`RUSTLE_DEBUG=1` puts each call's milliseconds in its metadata, `RUSTLE_TRACE=1` logs every ffmpeg run and request).
-4. **Small.** Standard library only, one binary of about 7 MB. Prefer a few lines of code to a package.
-5. **Private.** No telemetry, no keys, no inference API. Rustle contacts only the sources an agent asks for, plus YouTube's visitor id at startup; a hosted server also registers a WARP device with Cloudflare.
+3. **Speed.** Measure decoding, sound analysis and network requests before and after a change. Check a fresh call and a repeat. `RUSTLE_DEBUG=1` adds elapsed milliseconds to each result. `RUSTLE_TRACE=1` logs requests.
+4. **Small.** Release binaries are about 40–42 MB, including 25.4 MB of model weights. The tunnel accounts for the external Go dependencies. Prefer a few lines of code to another package.
+5. **Private.** Keep media processing on the machine running Rustle. No telemetry or inference API. Local Rustle contacts requested sources and fetches a YouTube visitor ID at startup. Cloudflare WARP registration requires local opt-in and is enabled by default on hosted servers.
 
 Prefer simple systems and software that feels obvious. Find the real constraint, then make the smallest change that makes the behaviour unsurprising. Don't keep complexity because it exists, and don't add machinery because it looks thorough. These are defaults, not rules: the developer you are working with can override any of them.
 
@@ -23,19 +23,22 @@ Prefer simple systems and software that feels obvious. Find the real constraint,
 - **Digest**: an overview's transcript, the key sentences verbatim, about a third of the words.
 - **Patch**: Claude's 28 x 28 px image unit, one token.
 - **Client** or **harness**: the app running the agent: Claude Code, Codex, Cursor, Antigravity. Every harness gets the same results, whatever name it gives: a server can't verify a name, and names change when a harness is renamed. `internal/tools/harness_test.go` runs the same calls under each name.
-- **Window**: a few seconds of a YouTube stream fetched by byte range, cached, and handed to ffmpeg. Uncropped sheets read a 480p format (`sheet`), single frames and crops the sharpest up to 1080p (`video`).
+- **Window**: a few seconds of a YouTube stream fetched by byte range, cached, and decoded. Uncropped sheets read a 480p format (`sheet`), single frames and crops the sharpest up to 1080p (`video`).
 - **Storyboard**: YouTube's grid of small thumbnails, used for cheap overviews.
-- **Warm process**: an ffmpeg started ahead of a call and waiting for its options (`internal/proc/warm.go`).
+- **Letters** are approximate speech sounds written in a shared Latin alphabet.
+- **Sound labels** can be tentative. For unnamed sounds, preserve useful measurements such as pitch, timing and repetition. Compare repeats within one recording using the audio alone.
 
 ## Where things are
 
-- `main.go`: startup and the CLI (`--help`, `--version`, `http`); `deploy.go`: `rustle-mcp deploy`, which puts Rustle on Vercel; `tunnel.go` and `warp.go`: the WARP tunnel `rustle-mcp http` starts when wireproxy is installed, as in the container; `setup.go`: `rustle-mcp setup`, which adds the binary to Claude Code, Codex and Cursor, ticked in a checklist (`checklist.go`, keys read by `internal/term`). `update.go`: `rustle-mcp update`, which replaces the binary with a release the way the install scripts do, and only when the user runs it. `install.sh` and `install.ps1` download the latest release and run it, so installing is one command; keep it that way.
+- `main.go`: startup and the CLI (`--help`, `--version`, `http`); `deploy.go`: `rustle-mcp deploy`, which puts Rustle on Vercel; `tunnel.go` and `warp.go`: the ways out to the network, among them a WireGuard tunnel through WARP (`internal/tunnel`) that a local server uses for YouTube alone, once YouTube refuses the usual connection, and a hosted one for everything; `setup.go`: `rustle-mcp setup`, which adds the binary to Claude Code, Codex and Cursor, ticked in a checklist (`checklist.go`, keys read by `internal/term`). `update.go`: `rustle-mcp update`, which replaces the binary with a release the way the install scripts do, and only when the user runs it. `install.sh` and `install.ps1` download the latest release and run it, so installing is one command; keep it that way.
 - `internal/mcp`: the JSON-RPC transports, stdio and Streamable HTTP (`http.go`; `Dockerfile`, `Dockerfile.vercel` and `vercel.json` host it). `internal/tools`: tool schemas, argument parsing, how results are rendered, one file per tool, and handing calls YouTube refuses to a backup server (`backup.go`). `watch_video` runs two parts side by side, pictures (`watch.go`) and speech (`transcript.go`), and lays the speech out under the frames once they are decoded.
 - `internal/source`: turning a source into a record (`Identify`, `Resolve`, `Probed`, `MediaInput`), web pages and local folders.
 - `internal/youtube`: player requests, captions, DASH windows, storyboards, search.
-- `internal/media`: ffmpeg commands, frame sampling, sheet layout, the MP4 index reader. `internal/imaging`: the JPEG and PNG encoders and the bitmap font.
+- `internal/media`: from a file or link to frames and sound: which samples to decode, how many at once, sheet layout. It stands on `internal/container` (MP4, Matroska and WebM, MPEG-TS, Ogg, MP3, FLAC, WAV, HLS: what is where in a file, read by byte range), `internal/codec` (a package per codec, written from its specification, behind the interfaces in `codec.go`; `progress.go` lets a decoder work on several pictures at once) and `internal/picture` (scaling, turning and colors).
+- `internal/hearing`: the models that hear, in Go with assembly kernels, and their weights: sounds (`listen.go`) and letters (`letters.go`). `scripts/hearing` makes the weights, `scripts/hearbench` measures them. `internal/acoustics`: what needs no model, such as loudness, left and right, repeats, tones followed through other sounds (`tones.go`), textures (`texture.go`), one bell or several (`several.go`), and Morse code and phone keys (`signals.go`).
+- `internal/imaging`: the JPEG and PNG encoders and the bitmap font.
 - `internal/transcript`: caption parsing, paragraphs, search and the digest.
-- `internal/rustle`: what every package shares: settings, errors, records, the cache, ordered metadata (`Obj`, `Compact`). `internal/proc`: running processes; `internal/fetch`: HTTP, and the routes it moves down while YouTube refuses one (`routes.go`); `internal/jsonv`: order-preserving JSON for YouTube's responses.
+- `internal/rustle`: what every package shares: settings, errors, records, the cache, ordered metadata (`Obj`, `Compact`). `internal/fetch`: HTTP, and the routes it moves down while YouTube refuses one (`routes.go`); `internal/jsonv`: order-preserving JSON for YouTube's responses.
 - Tests sit next to the code (`*_test.go`), offline; fixtures are generated where possible (`internal/testmedia`). `scripts/smoke`: every tool against live YouTube.
 
 ## Commands
@@ -43,7 +46,7 @@ Prefer simple systems and software that feels obvious. Find the real constraint,
 ```sh
 go build -o rustle-mcp .    # the binary .mcp.json points at
 go vet ./...
-go test ./...               # offline, a few seconds; frame tests skip without ffmpeg
+go test ./...               # offline, media comparisons need ffmpeg
 go run ./scripts/smoke      # builds, then calls every tool on live YouTube; needs the network
 docker build -t rustle-mcp . && docker run -p 8080:8080 -e RUSTLE_TOKEN=dev rustle-mcp
 go run ./scripts/smoke http://localhost:8080/mcp/dev                 # the same checks, hosted
@@ -54,7 +57,7 @@ To release, rename CHANGELOG.md's "Unreleased" heading to the version (`## v1.2.
 
 ## Ways to hurt yourself
 
-- **Fixing one source path.** The most common defect here is a change that works on the file you tested and is missing everywhere else. Sources take different paths: local MP4 and MOV (keyframes read from the file's own index; screen recordings run at variable rates, so a record's frame rate is the peak, not the average), other local files (ffmpeg seeks), MPEG-TS (no index; seeks overshoot), YouTube (byte-range windows, read by their boxes and decoded keyframes first, and storyboards), direct URLs and HLS, and audio-only files. Before calling a media change done, walk the list. `internal/tools/watch_test.go`, `frame_test.go` and `internal/youtube/media_test.go` cover most of it.
+- **Fixing one source path.** The most common defect here is a change that works on the file you tested and is missing everywhere else. Sources take different paths: local MP4 and MOV (keyframes read from the file's own index; screen recordings run at variable rates, so a record's frame rate is the peak, not the average), Matroska and WebM (an index of clusters, and frames in the middle of one), MPEG-TS (no index; seeks overshoot), YouTube (byte-range windows, read by their boxes and decoded keyframes first, and storyboards), direct URLs and HLS, and audio-only files. Before calling a media change done, walk the list. `internal/tools/watch_test.go`, `frame_test.go` and `internal/youtube/media_test.go` cover most of it.
 - **Fused multiply-adds.** On arm64 Go may compute `a*b + c` in one instruction that skips the product's rounding, so a time or size can land a millisecond or a pixel off. Where a product feeds a sum and the result is shown or compared, round the product first with an explicit conversion: `float64(a*b) + c`. `rustle.Round` does this for its argument.
 - **Changing a published record.** Records are shared by concurrent calls; code that learns more about a source stores a changed copy (`record.Copy()`, then `rustle.SaveRecord`), never edits the one it was handed.
 - **Testing an old build.** Clients run the binary, not the source. Rebuild and reconnect the server before judging a change through a client. Don't kill MCP server processes you didn't start: you may be running inside the client that owns them.
