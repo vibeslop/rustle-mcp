@@ -22,13 +22,16 @@ jobs:
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
         with:
           go-version-file: go.mod
-      # Ubuntu's own ffmpeg is 6.x, and the pre-started decoders need 7 or newer. The
-      # johnvansickle 7.0.2 build's ffprobe crashes on MPEG-TS; BtbN's track each release.
+      # Rustle doesn't use ffmpeg. The tests do: it makes their files, and Rustle's decoders are
+      # compared with it. Ubuntu's own is older and lacks some of the encoders.
       - name: Install ffmpeg (Linux)
         if: runner.os == 'Linux'
         run: |
-          curl -sSL https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.1-latest-linux64-gpl-9.1.tar.xz | tar -xJ -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/ffmpeg-n9.1-latest-linux64-gpl-9.1/bin" >> "$GITHUB_PATH"
+          curl -fsSL -o "$RUNNER_TEMP/ffmpeg.tar.xz" https://github.com/jellyfin/jellyfin-ffmpeg/releases/download/v8.1.3-2/jellyfin-ffmpeg_8.1.3-2_portable_linux64-gpl.tar.xz
+          echo "1df84d04c4322902dba81c290508cdf3d89524d210b9fe03154bea6c4e3bfbb6  $RUNNER_TEMP/ffmpeg.tar.xz" | sha256sum -c
+          mkdir "$RUNNER_TEMP/ffmpeg"
+          tar -xJf "$RUNNER_TEMP/ffmpeg.tar.xz" -C "$RUNNER_TEMP/ffmpeg"
+          echo "$RUNNER_TEMP/ffmpeg" >> "$GITHUB_PATH"
       - name: Install ffmpeg (macOS)
         if: runner.os == 'macOS'
         run: brew install ffmpeg
@@ -39,6 +42,9 @@ jobs:
       - name: gofmt
         if: runner.os != 'Windows'
         run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+      - name: Check training data splits
+        if: runner.os == 'Linux'
+        run: python3 -m unittest discover -s scripts/hearing/training
       - run: go vet ./...
       - run: go test -race ./...
       # The release cross-compiles; every target must build.
