@@ -45,7 +45,7 @@ func parse(raw string, base *URL) (*URL, bool) {
 	// link copied across lines still works.
 	s := strings.TrimFunc(raw, func(r rune) bool { return r <= ' ' })
 	s = strings.NewReplacer("\t", "", "\n", "", "\r", "").Replace(s)
-	scheme, rest, hasScheme := splitScheme(s)
+	scheme, _, hasScheme := splitScheme(s)
 	if !hasScheme && base == nil {
 		return nil, false
 	}
@@ -56,7 +56,7 @@ func parse(raw string, base *URL) (*URL, bool) {
 		}
 		s = strings.ReplaceAll(head, `\`, "/") + tail
 		if hasScheme {
-			_, rest, _ = splitScheme(s)
+			_, rest, _ := splitScheme(s)
 			// "https:example.com" names a host, unless it continues a page of that scheme.
 			if !strings.HasPrefix(rest, "/") && scheme != "file" {
 				if base != nil && base.Scheme == scheme {

@@ -197,16 +197,6 @@ func (f *Flight[T]) Do(ctx context.Context, key string, fn func() (T, error)) (T
 	return Wait(ctx, run.done, func() (T, error) { return run.value, run.err })
 }
 
-// Running is the run for key in progress, if any.
-func (f *Flight[T]) Running(key string) (<-chan struct{}, bool) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if run := f.running[key]; run != nil {
-		return run.done, true
-	}
-	return nil, false
-}
-
 // Wait returns result() once done closes, or Cancelled when ctx ends first.
 func Wait[T any](ctx context.Context, done <-chan struct{}, result func() (T, error)) (T, error) {
 	select {

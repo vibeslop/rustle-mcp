@@ -39,7 +39,7 @@ func TestTimesPrintAsTranscriptsAndLabelsShowThem(t *testing.T) {
 func TestCompactIsTheMetadataLine(t *testing.T) {
 	meta := NewObj().Set("title", "T \"q\" ♪").Set("duration", 12.34567).Set("gap", nil).Set("notes", []string{}).
 		Set("span", []float64{0, 1e21}).Set("ok", true).Set("count", 3).Set("bad", math.NaN()).
-		Set("nested", NewObj().Set("unset", nil).Set("x", -0.0))
+		Set("nested", NewObj().Set("unset", nil).Set("x", math.Copysign(0, -1)))
 	want := `{"title":"T \"q\" ♪","duration":12.346,"span":[0,1e+21],"ok":true,"count":3,"bad":null,"nested":{"x":0}}`
 	if got := Compact(meta); got != want {
 		t.Errorf("Compact = %s\nwant      %s", got, want)
@@ -54,7 +54,7 @@ func TestCompactIsTheMetadataLine(t *testing.T) {
 
 func TestNumbersPrintAsJSON(t *testing.T) {
 	tenth := 0.1
-	for in, want := range map[float64]string{3: "3", 12.5: "12.5", 1e21: "1e+21", 1e-7: "1e-7", 123456789012: "123456789012", tenth + 0.2: "0.30000000000000004", -0.0: "0"} {
+	for in, want := range map[float64]string{3: "3", 12.5: "12.5", 1e21: "1e+21", 1e-7: "1e-7", 123456789012: "123456789012", tenth + 0.2: "0.30000000000000004", math.Copysign(0, -1): "0"} {
 		if got := NumString(in); got != want {
 			t.Errorf("NumString(%v) = %q, want %q", in, got, want)
 		}

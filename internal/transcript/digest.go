@@ -317,18 +317,11 @@ func intern(words [][]string) vocabulary {
 	return vocabulary{ids, len(index)}
 }
 
-// Boundaries is where topics change, by lexical cohesion (TextTiling, Hearst 1997): the
+// boundaries finds topic changes by lexical cohesion (TextTiling, Hearst 1997): the
 // units where the words of the k sentences before and after share least, deepest dips
 // first, at least k apart. Their first sentences mark when a new subject starts, which a
 // digest chosen only for content tends to skip, since an opener such as "Now let me show
 // you how" is short.
-func Boundaries(words [][]string, count, k int) []int {
-	if count <= 0 || len(words) < 2*k+2 {
-		return nil
-	}
-	return boundaries(intern(words), count, k)
-}
-
 func boundaries(v vocabulary, count, k int) []int {
 	n := len(v.ids)
 	if count <= 0 || n < 2*k+2 {
@@ -418,20 +411,10 @@ func boundaries(v vocabulary, count, k int) []int {
 // would also fold ſ to s and the Kelvin sign to k.
 var opener = regexp.MustCompile(`^(?:(?:and |so |okay,? |alright,? )?(?:now|next|first|second|third|finally|another|let's|let me|today)\b|the (?:first|next|last|final) (?:thing|step|part|one)\b)`)
 
-// Choose is the indices of the units to keep, in order. must are kept regardless (the
-// opening, each chapter's first sentence); every window of `window` seconds keeps its best
+// choose returns the indices of the units to keep, in order. It always includes the
+// opening and the first sentence of each chapter. Each window of `window` seconds keeps its best
 // unit; the rest of the budget, in UTF-16 characters, goes to the best remaining units by
-// SumBasic. words are each unit's terms; nil computes them.
-func Choose(units []Cue, budget, window float64, must map[int]bool, words [][]string) []int {
-	if words == nil {
-		words = make([][]string, len(units))
-		for i, u := range units {
-			words[i] = terms(u.Text)
-		}
-	}
-	return choose(units, budget, window, must, intern(words))
-}
-
+// SumBasic.
 func choose(units []Cue, budget, window float64, must map[int]bool, v vocabulary) []int {
 	// Words in more than a quarter of the sentences are the language's own glue, whatever
 	// the language: they say nothing about this video.

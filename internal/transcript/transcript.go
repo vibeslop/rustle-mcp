@@ -1109,7 +1109,7 @@ func FindSidecar(media, language string) (path, tag string, notes []string) {
 	})
 	if language != "" {
 		for _, same := range []func(string) bool{
-			func(tag string) bool { return strings.ToLower(tag) == strings.ToLower(language) },
+			func(tag string) bool { return strings.EqualFold(tag, language) },
 			func(tag string) bool { return Primary(tag) == Primary(language) },
 		} {
 			for _, f := range found {

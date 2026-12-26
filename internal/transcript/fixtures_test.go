@@ -52,8 +52,6 @@ var talk = []row{
 	{60.36, 4.96, "first thing to look at is your starter"},
 }
 
-var talkChapters = []rustle.Chapter{{At: 0, Title: "Intro"}, {At: 60, Title: "1. Your Starter"}, {At: 154, Title: "2. Cold Proof"}}
-
 // talkVTT is the same talk as rolling WebVTT (YouTube's fmt=vtt): each cue repeats the
 // previous line and carries per-word timestamps. \x20 marks YouTube's blank caption rows,
 // a line holding one space.
