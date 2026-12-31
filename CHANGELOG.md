@@ -2,6 +2,17 @@
 
 What changed in each release. "Tool changes" lists what agents see: tools, their arguments and their descriptions. Releases before v1.2.0 are on the [releases page](https://github.com/vibeslop/rustle-mcp/releases).
 
+## v2.1.2
+
+### Tool changes
+
+- No changes to tool names, arguments, or descriptions.
+
+### Other changes
+
+- `watch_video` now picks up quiet speech that Rustle used to miss, even after a loud intro. Rustle raises the volume of quiet passages only for built-in transcription. Loudness measurements and speaker detection still use the original audio.
+- Rustle refreshes cached phonetic transcripts the next time you request them. You don’t need to clear the cache.
+
 ## v2.1.1
 
 ### Tool changes
