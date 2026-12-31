@@ -2,8 +2,10 @@ package tools
 
 import (
 	"context"
+	"math"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -121,5 +123,61 @@ func TestWhenSpeechIsHeard(t *testing.T) {
 	}
 	if yes, _ := ask(missing, 121); yes {
 		t.Error("a long span with whisper.cpp, unasked")
+	}
+}
+
+func TestQuietSpeech(t *testing.T) {
+	// A pulse train through three resonances makes a moving vowel.
+	pcm := make([]float32, 3*hearing.Rate)
+	var phase float64
+	var last, prior [3]float64
+	for i := range pcm {
+		at := float64(i) / hearing.Rate
+		phase += (120 + 20*math.Sin(4*at) + 8*math.Sin(14*at)) / hearing.Rate
+		var x float64
+		if phase >= 1 {
+			phase--
+			x = 1
+		}
+		a := math.Sin(10 * at)
+		for k, hz := range [...]float64{550 + 220*a, 1600 - 750*a, 2500} {
+			x += 1.96*math.Cos(2*math.Pi*hz/hearing.Rate)*last[k] - .9604*prior[k]
+			prior[k], last[k] = last[k], x
+		}
+		envelope := math.Sin(4 * math.Pi * at)
+		pcm[i] = float32(x * envelope * envelope * 1e-5)
+	}
+	original := slices.Clone(pcm)
+	track := &soundtrack{mono: pcm}
+	words, err := speechWrite(t.Context(), track)
+	if err != nil || len(words) == 0 {
+		t.Fatalf("quiet voice lost: %v, %v", words, err)
+	}
+	steps, err := track.heard(t.Context())
+	if err != nil || len(steps) != 0 || !slices.Equal(pcm, original) {
+		t.Fatal("speech changed the shared soundtrack")
+	}
+}
+
+func TestSpeechGain(t *testing.T) {
+	for _, peak := range []float32{0, 1.0 / 32768, -.5} {
+		s := &soundtrack{mono: []float32{0, peak, 0}}
+		if s.forSpeech() != s {
+			t.Errorf("copied audio with peak %g", peak)
+		}
+	}
+	quiet := &soundtrack{mono: []float32{0.0002}}
+	equal(t, quiet.forSpeech().mono[0], float32(128*0.0002))
+
+	// A loud intro must not set the gain for the rest of the recording.
+	s := &soundtrack{from: .24, mono: make([]float32, 5*hearing.Rate)}
+	s.mono[0] = -.9
+	s.mono[hearing.Rate], s.mono[3*hearing.Rate] = -.001, -.001
+	got := s.forSpeech()
+	if v := got.mono[hearing.Rate]; v >= -.001 || v <= -.1 {
+		t.Errorf("expected a gradual rise after the intro, got %g", v)
+	}
+	if got.mono[0] != -.9 || got.mono[3*hearing.Rate] != -.1 || got.from != s.from {
+		t.Fatalf("speech peaks %g, %g at %g", got.mono[0], got.mono[3*hearing.Rate], got.from)
 	}
 }

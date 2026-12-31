@@ -17,8 +17,8 @@ const (
 	whisperUnasked = MaxFrames
 	// byEarCaptions is what results call speech Rustle heard itself.
 	byEarCaptions = "by ear"
-	// A change to the letter model or the audio mix invalidates old readings.
-	lettersVersion = 7
+	// A change to the letter model or its audio input invalidates old readings.
+	lettersVersion = 8
 )
 
 // readingByEar tells the agent what the letters are. Without it, agents took them for a
@@ -29,6 +29,7 @@ const readingByEar = "speech was heard by ear: written as it sounds in a-z, what
 
 // Tests stand in for it.
 var speechWrite = func(ctx context.Context, track *soundtrack) ([]hearing.Word, error) {
+	track = track.forSpeech()
 	steps, err := track.heard(ctx)
 	if err != nil {
 		return nil, err

@@ -21,7 +21,7 @@ import (
 const hearingMargin = 1.0
 
 // soundtrack is a span's audio. Naming its sounds and writing down its speech run side by
-// side on the same samples and share the 40 ms detector's scores.
+// side and share the 40 ms detector's scores when they use the same samples.
 type soundtrack struct {
 	// from is where it starts, up to hearingMargin before the span.
 	from, to float64
@@ -159,6 +159,53 @@ func soundOf(c *rustle.Call, record *rustle.Record, start, end float64) (*soundt
 		}
 		return publish(track), nil
 	})
+}
+
+// forSpeech lifts quiet passages before both speech detection and transcription.
+// Sound measurements still need the original samples and detector scores.
+func (s *soundtrack) forSpeech() *soundtrack {
+	const step = hearing.Rate
+	const target = 0.1 // -20 dBFS
+	gain := func(at int) float32 {
+		// Look a second each way. At the ends, keep a full window so a
+		// pause at the edge of a request doesn't get amplified on its own.
+		first := max(0, min(at-step, len(s.mono)-2*step))
+		var peak float32
+		for _, v := range s.mono[first:min(first+2*step, len(s.mono))] {
+			peak = max(peak, v, -v)
+			if peak >= target {
+				return 1
+			}
+		}
+		// Leave the bottom few counts of 16-bit audio alone and limit the boost to 42 dB.
+		if peak > 0.0001 {
+			return min(128, target/peak)
+		}
+		return 1
+	}
+
+	// Interpolate on the recording's clock. Each sample is in both
+	// neighbouring windows, so neither gain can clip it.
+	var mono []float32
+	lo := -int(int64(math.Round(s.from*hearing.Rate)) % step)
+	left := gain(lo)
+	for ; lo < len(s.mono); lo += step {
+		right := gain(lo + step)
+		if left != 1 || right != 1 {
+			if mono == nil {
+				mono = slices.Clone(s.mono)
+			}
+			slope := (right - left) / step
+			for i := max(0, lo); i < min(lo+step, len(mono)); i++ {
+				mono[i] *= left + float32(float32(i-lo)*slope)
+			}
+		}
+		left = right
+	}
+	if mono == nil {
+		return s
+	}
+	return &soundtrack{from: s.from, to: s.to, mono: mono}
 }
 
 // within is the part of samples between two times.
